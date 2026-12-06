@@ -6,7 +6,7 @@ import * as matchers from 'vitest-axe/matchers';
 
 expect.extend(matchers);
 
-if (!window.matchMedia) {
+if (typeof window !== 'undefined' && !window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
