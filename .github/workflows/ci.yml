@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - name: Component axe checks
         run: npm test -- src/test/a11y.test.tsx
+      - name: Manifest validation
+        run: npm test -- src/test/package-json.test.ts
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Page axe checks (fails on serious/critical violations)
