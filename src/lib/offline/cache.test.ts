@@ -77,6 +77,10 @@ describe('offline cache', () => {
       expect(formatBytes(1024 * 1024)).toBe('1 MB');
       expect(formatBytes(1024 * 1024 * 12)).toBe('12 MB');
       expect(formatBytes(1024 * 1024 * 12.5)).toBe('12.5 MB');
+      expect(formatBytes(1024 * 1024 * 99.4)).toBe('99.4 MB');
+      expect(formatBytes(1024 * 1024 * 100)).toBe('100 MB');
+      expect(formatBytes(1024 * 1024 * 250.6)).toBe('251 MB');
+      expect(formatBytes(1024 ** 3 * 1.5)).toBe('1.5 GB');
     });
   });
 
