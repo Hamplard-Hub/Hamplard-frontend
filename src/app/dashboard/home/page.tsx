@@ -1,8 +1,10 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { QuickStats } from '@/components/dashboard/QuickStats';
 import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
+import { WidgetErrorCard } from '@/components/dashboard/WidgetErrorCard';
 import { OnboardingModal } from '@/components/dashboard/OnboardingModal';
 import { StreakTracker } from '@/components/dashboard/StreakTracker';
 import { BottomTabs } from '@/components/layout/BottomTabs';
@@ -17,82 +19,86 @@ import type { Course } from '@/types';
 import Link from 'next/link';
 
 function QuickStatsSection() {
-  const [stats, setStats] = useState<Array<{ label: string; value: string | number }>>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['enrollments', 'my', 1, 20],
+    queryFn: () => enrollmentsApi.getMy(1, 20),
+    staleTime: 1000 * 60 * 2,
+  });
 
-  useEffect(() => {
-    enrollmentsApi
-      .getMy(1, 20)
-      .then((res) => {
-        const enrollments = res.data;
-        setStats([
-          { label: 'Courses', value: enrollments.length },
-          { label: 'Completed', value: enrollments.filter((e) => e.status === 'COMPLETED').length },
-          { label: 'Certificates', value: enrollments.filter((e) => e.progressPercent === 100).length },
-        ]);
-      })
-      .catch(() => {
-        setStats([
-          { label: 'Courses', value: 0 },
-          { label: 'Completed', value: 0 },
-          { label: 'Certificates', value: 0 },
-        ]);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  if (isLoading) return <QuickStatsSkeleton />;
 
-  if (loading) {
-    return <QuickStatsSkeleton />;
+  if (isError) {
+    return (
+      <WidgetErrorCard
+        message="Couldn't load your stats."
+        onRetry={() => refetch()}
+      />
+    );
   }
+
+  const enrollments = data?.data ?? [];
+  const stats = [
+    { label: 'Courses', value: enrollments.length },
+    { label: 'Completed', value: enrollments.filter((e) => e.status === 'COMPLETED').length },
+    { label: 'Certificates', value: enrollments.filter((e) => e.progressPercent === 100).length },
+  ];
 
   return <QuickStats stats={stats} />;
 }
 
 function ContinueLearningSection() {
-  const [items, setItems] = useState<Array<{ id: string; title: string; progress: number; href: string }>>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['enrollments', 'my', 1, 20],
+    queryFn: () => enrollmentsApi.getMy(1, 20),
+    staleTime: 1000 * 60 * 2,
+  });
 
-  useEffect(() => {
-    enrollmentsApi
-      .getMy(1, 20)
-      .then((res) => {
-        const inProgress = res.data
-          .filter((e) => e.progressPercent < 100)
-          .slice(0, 4)
-          .map((e) => ({
-            id: e.courseId,
-            title: e.course?.title ?? 'Untitled',
-            progress: e.progressPercent,
-            href: `/dashboard/courses/${e.courseId}/learn`,
-          }));
-        setItems(inProgress);
-      })
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  }, []);
+  if (isLoading) return <ContinueLearningSkeletonList count={2} />;
 
-  if (loading) {
-    return <ContinueLearningSkeletonList count={2} />;
+  if (isError) {
+    return (
+      <WidgetErrorCard
+        message="Couldn't load your courses."
+        onRetry={() => refetch()}
+      />
+    );
   }
+
+  const items = (data?.data ?? [])
+    .filter((e) => e.progressPercent < 100)
+    .slice(0, 4)
+    .map((e) => ({
+      id: e.courseId,
+      title: e.course?.title ?? 'Untitled',
+      progress: e.progressPercent,
+      href: `/dashboard/courses/${e.courseId}/learn`,
+    }));
 
   return <ContinueLearning items={items} />;
 }
 
 function CourseGridSection() {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading, isError, refetch } = useQuery<{ data: Course[] }>({
+    queryKey: ['courses', 'list', { limit: 6 }],
+    queryFn: () => coursesApi.list({ limit: 6 }),
+    staleTime: 1000 * 60 * 5,
+  });
 
-  useEffect(() => {
-    coursesApi
-      .list({ limit: 6 })
-      .then((res) => setCourses(res.data))
-      .catch(() => setCourses([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return <CourseGridSkeleton count={3} columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" />;
   }
+
+  if (isError) {
+    return (
+      <WidgetErrorCard
+        message="Couldn't load recommended courses."
+        onRetry={() => refetch()}
+        className="col-span-full"
+      />
+    );
+  }
+
+  const courses = data?.data ?? [];
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -118,18 +124,15 @@ function CourseGridSection() {
 
 export function DashboardContent() {
   const { user } = useAuthStore();
-  const [userName, setUserName] = useState(user?.name ?? 'Student');
 
-  useEffect(() => {
-    if (user?.name) {
-      setUserName(user.name);
-      return;
-    }
-    usersApi
-      .getMe()
-      .then((u) => setUserName(u.name ?? 'Student'))
-      .catch(() => {});
-  }, [user]);
+  const { data: fetchedUser } = useQuery({
+    queryKey: ['users', 'me'],
+    queryFn: () => usersApi.getMe(),
+    staleTime: 1000 * 60 * 5,
+    enabled: !user?.name,
+  });
+
+  const userName = user?.name ?? fetchedUser?.name ?? 'Student';
 
   return (
     <div>
