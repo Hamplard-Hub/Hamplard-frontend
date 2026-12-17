@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Video,
@@ -27,6 +27,7 @@ import {
   downloadIcsFile,
 } from '@/lib/utils/ics';
 import { useToast } from '@/lib/hooks/use-toast';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 import { cn } from '@/lib/utils';
 import type { LiveSession, LiveSessionRecording } from '@/types';
 
@@ -42,6 +43,14 @@ export default function LiveSessionsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRecording, setSelectedRecording] = useState<LiveSessionRecording | null>(null);
   const [userTimeZone, setUserTimeZone] = useState<string>('UTC');
+  const recordingDialogRef = useRef<HTMLDivElement>(null);
+  const closeRecording = () => setSelectedRecording(null);
+
+  useMobileDrawerFocusTrap({
+    isOpen: selectedRecording !== null,
+    containerRef: recordingDialogRef,
+    onClose: closeRecording,
+  });
 
   // Detect local timezone on mount
   useEffect(() => {
@@ -489,8 +498,7 @@ export default function LiveSessionsPage() {
               {filteredRecordings.map((recording) => (
                 <div
                   key={recording.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl bg-white border border-ink-200/80 shadow-sm hover:shadow-md transition-shadow group cursor-pointer"
-                  onClick={() => setSelectedRecording(recording)}
+                  className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-white border border-ink-200/80 shadow-sm hover:shadow-md transition-shadow group"
                 >
                   {/* Thumbnail with duration badge and play icon */}
                   <div className="relative aspect-video w-full bg-ink-900 overflow-hidden">
@@ -520,8 +528,17 @@ export default function LiveSessionsPage() {
                   {/* Body Content */}
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
-                      <h3 className="font-display text-base font-bold text-ink-900 group-hover:text-saffron-700 transition-colors line-clamp-2">
-                        {recording.title}
+                      <h3 className="font-display text-base font-bold text-ink-900 group-hover:text-saffron-700 transition-colors">
+                        {/* Stretched button: makes the whole card clickable */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRecording(recording)}
+                          aria-label={`Play recording: ${recording.title}`}
+                          aria-haspopup="dialog"
+                          className="w-full text-left after:absolute after:inset-0 after:rounded-3xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-hamplard-primary"
+                        >
+                          <span className="line-clamp-2">{recording.title}</span>
+                        </button>
                       </h3>
                       <p className="text-xs text-ink-600 line-clamp-2 leading-relaxed">
                         {recording.description}
@@ -562,13 +579,19 @@ export default function LiveSessionsPage() {
 
         {/* Video Player Modal for Past Recordings */}
         {selectedRecording && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4 backdrop-blur-sm animate-fadeIn"
-            onClick={() => setSelectedRecording(null)}
-          >
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fadeIn">
             <div
-              className="relative w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
+              onClick={closeRecording}
+              aria-hidden="true"
+            />
+            <div
+              ref={recordingDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="recording-dialog-title"
+              tabIndex={-1}
+              className="relative w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-2xl outline-none"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
@@ -576,16 +599,20 @@ export default function LiveSessionsPage() {
                   <span className="px-2.5 py-0.5 rounded-full bg-saffron-100 text-saffron-800 font-semibold text-xs">
                     Recording
                   </span>
-                  <h3 className="font-display font-bold text-ink-900 truncate max-w-lg">
+                  <h3
+                    id="recording-dialog-title"
+                    className="font-display font-bold text-ink-900 truncate max-w-lg"
+                  >
                     {selectedRecording.title}
                   </h3>
                 </div>
                 <button
-                  onClick={() => setSelectedRecording(null)}
+                  type="button"
+                  onClick={closeRecording}
                   className="rounded-full p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-700 transition"
                   aria-label="Close recording"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -601,13 +628,25 @@ export default function LiveSessionsPage() {
                     allowFullScreen
                   />
                 ) : (
+                  // Captions are optional in the API, and the rule cannot see a conditional <track>.
+                  // eslint-disable-next-line jsx-a11y/media-has-caption
                   <video
                     src={selectedRecording.videoUrl}
                     controls
                     autoPlay
                     className="h-full w-full"
                     poster={selectedRecording.thumbnailUrl || undefined}
-                  />
+                  >
+                    {selectedRecording.captionsUrl && (
+                      <track
+                        kind="captions"
+                        src={selectedRecording.captionsUrl}
+                        srcLang="en"
+                        label="English captions"
+                        default
+                      />
+                    )}
+                  </video>
                 )}
               </div>
 
@@ -633,6 +672,12 @@ export default function LiveSessionsPage() {
                 <p className="text-sm text-ink-600 leading-relaxed">
                   {selectedRecording.description}
                 </p>
+                {/* Last tab stop: keeps the player's own controls inside the focus trap */}
+                <div className="flex justify-end">
+                  <button type="button" onClick={closeRecording} className="btn-secondary text-xs">
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
           </div>
