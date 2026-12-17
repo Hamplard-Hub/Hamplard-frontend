@@ -14,13 +14,14 @@ POST /api/revalidate
 
 ## Authentication
 
-The API requires a secret token set via the `REVALIDATION_SECRET` environment variable. This prevents unauthorized cache manipulation.
+The API requires a secret token set via the `REVALIDATION_SECRET` environment variable. This prevents unauthorized cache manipulation. Send it as `Authorization: Bearer <token>`; the `secret` body field is still accepted for existing callers. The token is compared in constant time.
 
 ## Request Format
 
 ### Headers
 ```
 Content-Type: application/json
+Authorization: Bearer your-revalidation-token
 ```
 
 ### Body
@@ -32,8 +33,8 @@ Content-Type: application/json
 ```
 
 **Parameters:**
-- `path` (required): The Next.js route path to revalidate (e.g., `/courses/course_123`, `/categories/tailoring`)
-- `secret` (required): The revalidation secret token (matches `REVALIDATION_SECRET` env var)
+- `path` (required): The Next.js route path to revalidate. It must start with `/courses/`, `/categories/` or `/instructors/` (e.g., `/courses/course_123`, `/categories/tailoring`); any other path gets `400`
+- `secret` (optional when the `Authorization` header is sent): The revalidation secret token (matches `REVALIDATION_SECRET` env var)
 
 ## Response Format
 
