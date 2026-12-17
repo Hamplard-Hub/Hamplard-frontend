@@ -1,10 +1,57 @@
 import { create } from 'zustand';
 import type { User } from '@/types';
-import { usersApi } from '@/lib/api/services';
+import { authApi, usersApi } from '@/lib/api/services';
+
+const TOKEN_KEY = 'hamplard_token';
+const ADDRESS_KEY = 'hamplard_address';
+const REMEMBER_KEY = 'hamplard_remember';
+
+/**
+ * Reads the `exp` claim (ms since epoch) from a JWT access token.
+ * Returns null for opaque tokens or malformed values.
+ */
+export function getTokenExpiry(token: string | null): number | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      '=',
+    );
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+      ? payload.exp * 1000
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistSession(address: string, token: string, rememberMe: boolean) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(ADDRESS_KEY, address);
+  localStorage.setItem(REMEMBER_KEY, rememberMe ? 'true' : 'false');
+  const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
+  document.cookie = `hamplard_token=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
+}
+
+function clearSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(ADDRESS_KEY);
+  localStorage.removeItem(REMEMBER_KEY);
+  document.cookie = 'hamplard_token=; path=/; max-age=0';
+}
 
 interface AuthState {
   address:     string | null;
   token:       string | null;
+  tokenExpiresAt: number | null;
+  rememberMe:  boolean;
   user:        User | null;
   isConnected: boolean;
   isHydrating: boolean;
@@ -12,21 +59,25 @@ interface AuthState {
   setAddress:  (address: string) => void;
   updateUser:  (patch: Partial<User>) => void;
   deleteAccount: (password: string) => Promise<void>;
+  refreshSession: () => Promise<void>;
   logout:      () => void;
   rehydrate:   () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  address: null, token: null, user: null, isConnected: false, isHydrating: false,
+export const useAuthStore = create<AuthState>((set, get) => ({
+  address: null, token: null, tokenExpiresAt: null, rememberMe: false,
+  user: null, isConnected: false, isHydrating: false,
 
   setAuth: (address, token, user, rememberMe = false) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('hamplard_token', token);
-      localStorage.setItem('hamplard_address', address);
-      const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
-      document.cookie = `hamplard_token=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
-    }
-    set({ address, token, user, isConnected: true });
+    persistSession(address, token, rememberMe);
+    set({
+      address,
+      token,
+      tokenExpiresAt: getTokenExpiry(token),
+      rememberMe,
+      user,
+      isConnected: true,
+    });
   },
 
   setAddress: (address) => set({ address, isConnected: true }),
@@ -36,33 +87,63 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   deleteAccount: async (password) => {
     await usersApi.deleteAccount(password);
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
-      document.cookie = 'hamplard_token=; path=/; max-age=0';
-    }
-    set({ address: null, token: null, user: null, isConnected: false });
+    clearSession();
+    set({
+      address: null,
+      token: null,
+      tokenExpiresAt: null,
+      rememberMe: false,
+      user: null,
+      isConnected: false,
+    });
+  },
+
+  refreshSession: async () => {
+    const { address, rememberMe, user } = get();
+    if (!address) throw new Error('No active session');
+    const refreshed = await authApi.refreshToken();
+    const nextToken = refreshed?.accessToken;
+    if (!nextToken) throw new Error('No access token returned');
+    persistSession(address, nextToken, rememberMe);
+    set({
+      token: nextToken,
+      tokenExpiresAt: getTokenExpiry(nextToken),
+      user: refreshed.user ?? user,
+      isConnected: true,
+    });
   },
 
   logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
-      document.cookie = 'hamplard_token=; path=/; max-age=0';
-    }
-    set({ address: null, token: null, user: null, isConnected: false });
+    clearSession();
+    set({
+      address: null,
+      token: null,
+      tokenExpiresAt: null,
+      rememberMe: false,
+      user: null,
+      isConnected: false,
+    });
   },
 
   rehydrate: async () => {
     if (typeof window === 'undefined') return;
 
-    const token   = localStorage.getItem('hamplard_token');
-    const address = localStorage.getItem('hamplard_address');
+    const token   = localStorage.getItem(TOKEN_KEY);
+    const address = localStorage.getItem(ADDRESS_KEY);
 
     if (!token || !address) return;
 
+    const rememberMe = localStorage.getItem(REMEMBER_KEY) === 'true';
+
     // Optimistically restore connection state so the UI can gate on isHydrating.
-    set({ token, address, isConnected: true, isHydrating: true });
+    set({
+      token,
+      address,
+      tokenExpiresAt: getTokenExpiry(token),
+      rememberMe,
+      isConnected: true,
+      isHydrating: true,
+    });
 
     try {
       const user = await usersApi.getMe();
@@ -71,10 +152,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       // 401 means the token is expired — clear the session.
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 401) {
-        localStorage.removeItem('hamplard_token');
-        localStorage.removeItem('hamplard_address');
-        document.cookie = 'hamplard_token=; path=/; max-age=0';
-        set({ address: null, token: null, user: null, isConnected: false, isHydrating: false });
+        clearSession();
+        set({
+          address: null,
+          token: null,
+          tokenExpiresAt: null,
+          rememberMe: false,
+          user: null,
+          isConnected: false,
+          isHydrating: false,
+        });
       } else {
         // Network error or other transient failure — keep the token, don't block the UI.
         set({ isHydrating: false });
