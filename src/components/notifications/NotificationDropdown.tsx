@@ -12,7 +12,7 @@ import { useNotificationStore } from '@/lib/hooks/use-notification-store';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Map notification type → destination URL for click-through navigation. */
-function notificationHref(n: Notification): string {
+export function notificationHref(n: Notification): string {
   const d = n.data ?? {};
   switch (n.type) {
     case 'ENROLLMENT_CONFIRMED':
