@@ -57,7 +57,7 @@ export function OrderReview({ onNext }: OrderReviewProps) {
 
   if (items.length === 0) {
     return (
-      <section className="mx-auto max-w-lg rounded-2xl border border-ink-200 bg-white p-10 text-center shadow-card">
+      <section className="mx-auto max-w-lg rounded-2xl border border-ink-200 bg-[var(--color-bg-surface)] p-10 text-center shadow-card dark:border-ink-700">
         <ShoppingBag className="mx-auto h-12 w-12 text-ink-200" aria-hidden="true" />
         <h1 className="mt-4 text-xl font-semibold text-ink-900">There&apos;s nothing to pay for</h1>
         <p className="mt-2 text-sm text-ink-600">
@@ -75,9 +75,9 @@ export function OrderReview({ onNext }: OrderReviewProps) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {/* Main content — enrolled courses */}
-      <section className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
-        <h1 className="text-xl font-semibold text-ink-900">Review your order</h1>
-        <p className="mt-1 text-sm text-ink-600">
+      <section className="rounded-2xl border border-ink-200 bg-[var(--color-bg-surface)] p-6 shadow-card dark:border-ink-700 sm:p-8">
+        <h1 className="text-xl font-semibold text-[var(--color-text-heading)]">Review your order</h1>
+        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
           You&apos;re about to enrol in {items.length} course{items.length === 1 ? '' : 's'}.
         </p>
 
@@ -177,7 +177,7 @@ export function OrderReview({ onNext }: OrderReviewProps) {
                   setPromoError(null);
                 }}
                 placeholder="Enter promo code"
-                className="flex-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900 placeholder:text-ink-500 focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30"
+                className="flex-1 rounded-lg border border-ink-200 bg-[var(--color-bg-surface)] px-3 py-2 text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30 dark:border-ink-700"
                 onKeyDown={(e) => e.key === 'Enter' && handleApplyPromo()}
               />
               <Button
@@ -211,8 +211,8 @@ export function OrderReview({ onNext }: OrderReviewProps) {
 
       {/* Sidebar — price breakdown */}
       <aside className="lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-          <h2 className="text-base font-semibold text-ink-900">Price breakdown</h2>
+        <div className="rounded-2xl border border-ink-200 bg-[var(--color-bg-surface)] p-6 shadow-card dark:border-ink-700">
+          <h2 className="text-base font-semibold text-[var(--color-text-heading)]">Price breakdown</h2>
 
           <dl className="mt-4 space-y-3">
             <div className="flex items-center justify-between text-sm">
