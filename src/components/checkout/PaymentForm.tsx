@@ -18,13 +18,14 @@ import { AlertCircle, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CardBrandIcon, cardBrandLabel } from '@/components/checkout/CardBrandIcon';
 import { WalletPaymentButton } from '@/components/checkout/WalletPaymentButton';
+import { MobileMoneyForm } from '@/components/checkout/MobileMoneyForm';
 import { friendlyStripeError } from '@/lib/stripe/errors';
 import { simulatePaymentConfirmation } from '@/lib/stripe/simulate';
 import { isStripeConfigured } from '@/lib/stripe/client';
 import { cn } from '@/lib/utils';
 import { centsToDisplay } from '@/lib/utils/money';
 
-type PaymentMethodChoice = 'card' | 'paypal';
+type PaymentMethodChoice = 'card' | 'paypal' | 'mobile-money';
 type Status = 'idle' | 'processing' | 'succeeded';
 
 export interface BillingDetails {
@@ -50,6 +51,7 @@ export interface PaymentFormProps {
    */
   onConfirmPayment?: (paymentMethod: PaymentMethod) => Promise<void>;
   onSuccess?: (paymentMethod: PaymentMethod) => void;
+  onMobileMoneySuccess?: (paymentId: string) => void;
   /** Called when the learner commits to PayPal instead of a card. */
   onPayPalSelected?: () => void;
   className?: string;
@@ -105,6 +107,7 @@ export function PaymentForm({
   currency = 'usd',
   onConfirmPayment,
   onSuccess,
+  onMobileMoneySuccess,
   onPayPalSelected,
   className,
 }: PaymentFormProps) {
@@ -269,6 +272,7 @@ export function PaymentForm({
           {(
             [
               { value: 'card', label: 'Credit or debit card', hint: 'Visa, Mastercard, Amex' },
+              { value: 'mobile-money', label: 'Mobile money', hint: 'M-Pesa, MTN MoMo, Airtel Money' },
               { value: 'paypal', label: 'PayPal', hint: 'Pay with your PayPal balance' },
             ] as const
           ).map((option) => (
@@ -517,7 +521,7 @@ export function PaymentForm({
             </div>
           </fieldset>
         </>
-      ) : (
+      ) : method === 'paypal' ? (
         <div className="space-y-3 rounded-xl border border-ink-200 bg-ink-50 p-6 text-center">
           <p className="text-sm text-ink-700">
             You&apos;ll be taken to PayPal to approve this payment, then brought straight back.
@@ -537,6 +541,12 @@ export function PaymentForm({
             </p>
           )}
         </div>
+      ) : (
+        <MobileMoneyForm
+          amount={amount}
+          currency={currency}
+          onSuccess={onMobileMoneySuccess}
+        />
       )}
 
       {/* Submit-level errors: declines, network failures, config problems. */}

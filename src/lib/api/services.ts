@@ -1124,6 +1124,36 @@ export const paymentMethodsApi = {
   },
 };
 
+export type MobileMoneyProvider = 'mpesa' | 'mtn_momo' | 'airtel_money';
+export type MobileMoneyPaymentStatus = 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface MobileMoneyPayment {
+  id: string;
+  status: MobileMoneyPaymentStatus;
+}
+
+export const mobileMoneyApi = {
+  initiate: async (payload: {
+    amount: number;
+    currency: string;
+    provider: MobileMoneyProvider;
+    phoneNumber: string;
+  }): Promise<MobileMoneyPayment> => {
+    const { data } = await apiClient.post<ApiResponse<MobileMoneyPayment>>(
+      '/payments/mobile-money',
+      payload,
+    );
+    return data.data;
+  },
+
+  getStatus: async (paymentId: string): Promise<MobileMoneyPayment> => {
+    const { data } = await apiClient.get<ApiResponse<MobileMoneyPayment>>(
+      `/payments/mobile-money/${encodeURIComponent(paymentId)}`,
+    );
+    return data.data;
+  },
+};
+
 // ----------------------------------------------------------
 // Contact
 // ----------------------------------------------------------
