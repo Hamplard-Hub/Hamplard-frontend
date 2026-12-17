@@ -3,6 +3,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CourseCard } from './CourseCard';
 import type { Course } from '@/types';
 
+const { mockGetCurrencyRates, mockSavePreferredCurrency } = vi.hoisted(() => ({
+  mockGetCurrencyRates: vi.fn(),
+  mockSavePreferredCurrency: vi.fn(),
+}));
+
+vi.mock('@/lib/api/services', () => ({
+  currencyApi: { getRates: mockGetCurrencyRates },
+}));
+
 // Mock the wishlist store at top level
 const mockToggleWishlistId = vi.fn();
 
@@ -47,6 +56,23 @@ vi.mock('@/lib/utils', () => ({
   cn: (...args: string[]) => args.filter(Boolean).join(' '),
   courseTotalMins: vi.fn((mins: number) => Math.floor(mins / 60)),
   formatUsdc: vi.fn((price: number) => `$${price.toFixed(2)}`),
+  DISPLAY_CURRENCIES: [
+    { code: 'USD', label: 'US Dollar' },
+    { code: 'NGN', label: 'Nigerian Naira' },
+    { code: 'KES', label: 'Kenyan Shilling' },
+    { code: 'GHS', label: 'Ghanaian Cedi' },
+    { code: 'ZAR', label: 'South African Rand' },
+  ],
+  CURRENCY_PREFERENCE_CHANGED_EVENT: 'hamplard:currency-preference-changed',
+  detectCurrencyFromLocale: vi.fn(() => 'USD'),
+  formatLocalCurrency: vi.fn((price: number, currency: string) =>
+    currency === 'USD' ? `$${price.toFixed(2)}` : `${currency} ${price.toFixed(2)}`,
+  ),
+  getPreferredCurrency: vi.fn(() => null),
+  isDisplayCurrency: vi.fn((currency: string) =>
+    ['USD', 'NGN', 'KES', 'GHS', 'ZAR'].includes(currency),
+  ),
+  savePreferredCurrency: mockSavePreferredCurrency,
   levelChip: vi.fn(() => 'bg-hamplard-lilac text-hamplard-deep px-2 py-1 text-xs rounded'),
 }));
 
@@ -105,6 +131,13 @@ describe('CourseCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stubMatchMedia(true);
+    mockGetCurrencyRates.mockResolvedValue({
+      USD: 1,
+      NGN: 1500,
+      KES: 130,
+      GHS: 15,
+      ZAR: 18,
+    });
   });
 
   afterEach(() => {
@@ -188,13 +221,27 @@ describe('CourseCard', () => {
   describe('Pricing Display', () => {
     it('displays formatted price', () => {
       render(<CourseCard course={mockCourse} />);
-      expect(screen.getByText(/\$49\.99/i)).toBeInTheDocument();
+      expect(screen.getByText('$49.99 USDC')).toBeInTheDocument();
     });
 
     it('displays original price with strikethrough when discount exists', () => {
       render(<CourseCard course={mockCourse} />);
       const originalPrice = screen.getByText(/\$99\.99/i);
       expect(originalPrice).toHaveClass('line-through');
+    });
+
+    it('shows a locale estimate and persists a manually selected currency', async () => {
+      render(<CourseCard course={mockCourse} />);
+
+      expect(await screen.findByText('≈ $49.99')).toBeInTheDocument();
+      fireEvent.change(
+        screen.getByLabelText(`Display currency for ${mockCourse.title}`),
+        { target: { value: 'NGN' } },
+      );
+
+      expect(screen.getByText('≈ NGN 49.99')).toBeInTheDocument();
+      expect(screen.getByText('$49.99 USDC')).toBeInTheDocument();
+      expect(mockSavePreferredCurrency).toHaveBeenCalledWith('NGN');
     });
 
     it('displays discount percentage', () => {

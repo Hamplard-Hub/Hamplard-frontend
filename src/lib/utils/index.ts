@@ -3,6 +3,89 @@ import { twMerge } from 'tailwind-merge';
 import { format, formatDistanceToNow } from 'date-fns';
 import type { CourseStatus } from '@/types';
 
+export const DISPLAY_CURRENCIES = [
+  { code: 'USD', label: 'US Dollar' },
+  { code: 'NGN', label: 'Nigerian Naira' },
+  { code: 'KES', label: 'Kenyan Shilling' },
+  { code: 'GHS', label: 'Ghanaian Cedi' },
+  { code: 'ZAR', label: 'South African Rand' },
+] as const;
+
+export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number]['code'];
+export type CurrencyRates = Record<DisplayCurrency, number>;
+
+export const CURRENCY_PREFERENCE_CHANGED_EVENT = 'hamplard:currency-preference-changed';
+const CURRENCY_PREFERENCE_STORAGE_KEY = 'hamplard_display_currency';
+
+export const isDisplayCurrency = (value: string): value is DisplayCurrency =>
+  DISPLAY_CURRENCIES.some((currency) => currency.code === value);
+
+export const getPreferredCurrency = (): DisplayCurrency | null => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const storedCurrency = window.localStorage.getItem(CURRENCY_PREFERENCE_STORAGE_KEY);
+    return storedCurrency && isDisplayCurrency(storedCurrency) ? storedCurrency : null;
+  } catch (error) {
+    console.warn('Could not read the saved currency preference.', error);
+    return null;
+  }
+};
+
+export const savePreferredCurrency = (currency: DisplayCurrency) => {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage.setItem(CURRENCY_PREFERENCE_STORAGE_KEY, currency);
+  } catch (error) {
+    console.warn('Could not save the currency preference.', error);
+  }
+
+  window.dispatchEvent(
+    new CustomEvent(CURRENCY_PREFERENCE_CHANGED_EVENT, { detail: currency }),
+  );
+};
+
+export const detectCurrencyFromLocale = (locale?: string): DisplayCurrency => {
+  const resolvedLocale =
+    locale ?? (typeof navigator === 'undefined' ? '' : navigator.language);
+  const region = resolvedLocale.split('-').pop()?.toUpperCase();
+
+  switch (region) {
+    case 'NG':
+      return 'NGN';
+    case 'KE':
+      return 'KES';
+    case 'GH':
+      return 'GHS';
+    case 'ZA':
+      return 'ZAR';
+    default:
+      return 'USD';
+  }
+};
+
+export const formatLocalCurrency = (
+  amount: number,
+  currency: DisplayCurrency,
+  rates: CurrencyRates,
+): string => {
+  const localeByCurrency: Record<DisplayCurrency, string> = {
+    USD: 'en-US',
+    NGN: 'en-NG',
+    KES: 'en-KE',
+    GHS: 'en-GH',
+    ZAR: 'en-ZA',
+  };
+
+  return new Intl.NumberFormat(localeByCurrency[currency], {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount * rates[currency]);
+};
+
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
 
 export const shortAddress = (a: string, chars = 4) =>
