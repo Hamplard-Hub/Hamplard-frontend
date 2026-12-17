@@ -82,10 +82,10 @@ const ELEMENT_STYLE: StripeElementStyle = {
 };
 
 const FIELD_CLASS =
-  'w-full rounded-lg border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30 disabled:bg-ink-50 disabled:text-ink-500';
+  'w-full rounded-lg border border-ink-200 bg-[var(--color-bg-surface)] px-3 py-2.5 text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30 disabled:bg-ink-50 disabled:text-ink-500 dark:border-ink-700';
 
 const ELEMENT_WRAPPER_CLASS =
-  'rounded-lg border border-ink-200 bg-white px-3 py-3 transition-colors focus-within:border-hamplard-primary focus-within:ring-2 focus-within:ring-hamplard-primary/30';
+  'rounded-lg border border-ink-200 bg-[var(--color-bg-surface)] px-3 py-3 transition-colors focus-within:border-hamplard-primary focus-within:ring-2 focus-within:ring-hamplard-primary/30 dark:border-ink-700';
 
 const EMPTY_BILLING: BillingDetails = {
   name: '',

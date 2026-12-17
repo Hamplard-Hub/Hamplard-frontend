@@ -38,7 +38,7 @@ export function ConfirmationStep({ receipt }: ConfirmationStepProps) {
       {/* Success card */}
       <div
         className={cn(
-          'rounded-2xl border border-leaf-500/30 bg-white p-8 text-center shadow-card transition-all duration-500 sm:p-12',
+          'rounded-2xl border border-leaf-500/30 bg-[var(--color-bg-surface)] p-8 text-center shadow-card transition-all duration-500 dark:border-ink-700 sm:p-12',
           showAnimation
             ? 'translate-y-0 opacity-100'
             : 'translate-y-4 opacity-0',

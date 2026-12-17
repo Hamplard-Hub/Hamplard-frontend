@@ -229,6 +229,38 @@
   }
 }
 
+/* Scoped dark-theme fallbacks for affected learn/checkout surfaces that still
+   use the legacy ink utility classes. */
+[data-theme='dark'] .checkout-page .text-ink-900,
+[data-theme='dark'] .checkout-page .text-ink-700,
+[data-theme='dark'] .print-root .text-ink-900,
+[data-theme='dark'] .print-root .text-ink-700 {
+  color: var(--color-text-heading);
+}
+
+[data-theme='dark'] .checkout-page .text-ink-600,
+[data-theme='dark'] .checkout-page .text-ink-500,
+[data-theme='dark'] .checkout-page .text-ink-400,
+[data-theme='dark'] .checkout-page .text-ink-300,
+[data-theme='dark'] .print-root .text-ink-600,
+[data-theme='dark'] .print-root .text-ink-500,
+[data-theme='dark'] .print-root .text-ink-400,
+[data-theme='dark'] .print-root .text-ink-300 {
+  color: var(--color-text-muted);
+}
+
+[data-theme='dark'] .checkout-page .bg-white,
+[data-theme='dark'] .print-root .bg-white {
+  background-color: var(--color-bg-surface);
+}
+
+[data-theme='dark'] .checkout-page .border-ink-100,
+[data-theme='dark'] .checkout-page .border-ink-200,
+[data-theme='dark'] .print-root .border-ink-100,
+[data-theme='dark'] .print-root .border-ink-200 {
+  border-color: var(--color-border-default);
+}
+
 /* Hero animations */
 @keyframes heroFadeUp {
   from {
