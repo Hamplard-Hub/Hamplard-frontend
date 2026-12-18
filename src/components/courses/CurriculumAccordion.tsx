@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { ChevronDown, Play, Clock, Eye } from 'lucide-react';
+import { ChevronDown, Play, Clock, Eye, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CourseModule, Lesson } from '@/types';
 
@@ -28,6 +28,12 @@ interface CurriculumAccordionProps {
   activeLessonId?: string;
   /** Ids of lessons the learner has completed. */
   completedLessonIds?: string[];
+  /**
+   * When provided, lessons marked as free preview become clickable and invoke
+   * this handler (e.g. to open a preview modal). Other lessons render with a
+   * lock icon instead. When omitted the curriculum is read-only.
+   */
+  onPreviewLesson?: (lesson: Lesson) => void;
 }
 
 // ─── Placeholder data (used when modules array is empty) ─────────────────────
@@ -203,6 +209,7 @@ export function CurriculumAccordion({
   modules,
   activeLessonId,
   completedLessonIds = [],
+  onPreviewLesson,
 }: CurriculumAccordionProps) {
   const data = modules.length > 0 ? modules : PLACEHOLDER_MODULES;
 
@@ -350,37 +357,90 @@ export function CurriculumAccordion({
               {/* Lessons list */}
               {isOpen && (
                 <ul className="animate-fade-in">
-                  {mod.lessons.map((lesson) => (
-                    <li
-                      key={lesson.id}
-                      className={cn(
-                        'flex items-center gap-3 border-t border-ink-100 px-4 py-3',
-                        lesson.id === activeLessonId && 'bg-hamplard-primary/5',
-                      )}
-                    >
-                      <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-ink-100 text-ink-500">
-                        {lesson.type === 'VIDEO' ? (
-                          <Play className="h-3 w-3" />
-                        ) : (
-                          <Eye className="h-3 w-3" />
+                  {mod.lessons.map((lesson) => {
+                    const canPreview =
+                      Boolean(onPreviewLesson) &&
+                      lesson.isFree &&
+                      Boolean(lesson.videoUrl);
+
+                    return (
+                      <li
+                        key={lesson.id}
+                        className={cn(
+                          'flex items-center gap-3 border-t border-ink-100 px-4 py-3',
+                          lesson.id === activeLessonId &&
+                            'bg-hamplard-primary/5',
                         )}
-                      </span>
-                      <span className="flex-1 text-sm text-ink-700">
-                        {lesson.title}
-                      </span>
-                      {lesson.isFree && (
-                        <span className="rounded bg-hamplard-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-hamplard-primary">
-                          Free
+                      >
+                        {/* Icon: lock for paid, play/eye for free */}
+                        <span
+                          className={cn(
+                            'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full',
+                            lesson.isFree
+                              ? 'bg-hamplard-primary/10 text-hamplard-primary'
+                              : 'bg-ink-100 text-ink-400',
+                          )}
+                          aria-hidden="true"
+                        >
+                          {!lesson.isFree ? (
+                            <Lock className="h-3 w-3" />
+                          ) : lesson.type === 'VIDEO' ? (
+                            <Play className="h-3 w-3" />
+                          ) : (
+                            <Eye className="h-3 w-3" />
+                          )}
                         </span>
-                      )}
-                      {lesson.videoDuration != null && (
-                        <span className="flex items-center gap-1 text-xs text-ink-400">
-                          <Clock className="h-3 w-3" />
-                          {formatLectureDuration(lesson.videoDuration)}
-                        </span>
-                      )}
-                    </li>
-                  ))}
+
+                        {/* Title — clickable when preview is available */}
+                        {canPreview ? (
+                          <button
+                            type="button"
+                            onClick={() => onPreviewLesson?.(lesson)}
+                            aria-label={`Preview lesson: ${lesson.title}`}
+                            className="flex flex-1 items-center gap-2 text-left"
+                          >
+                            <span className="flex-1 text-sm text-ink-700 underline-offset-2 hover:underline">
+                              {lesson.title}
+                            </span>
+                            <span className="rounded bg-hamplard-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-hamplard-primary">
+                              Preview
+                            </span>
+                          </button>
+                        ) : (
+                          <>
+                            <span className="flex-1 text-sm text-ink-700">
+                              {lesson.title}
+                            </span>
+                            {lesson.isFree && (
+                              <span className="rounded bg-hamplard-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-hamplard-primary">
+                                Preview
+                              </span>
+                            )}
+                            {!lesson.isFree && (
+                              <span
+                                title="Enroll to unlock this lesson"
+                                className="flex items-center gap-1 text-[10px] font-semibold uppercase text-ink-400"
+                              >
+                                <Lock className="h-3 w-3" aria-hidden="true" />
+                                <span className="sr-only">
+                                  Locked — enroll to unlock this lesson
+                                </span>
+                                Locked
+                              </span>
+                            )}
+                          </>
+                        )}
+
+                        {/* Duration */}
+                        {lesson.videoDuration != null && (
+                          <span className="flex items-center gap-1 text-xs text-ink-400">
+                            <Clock className="h-3 w-3" />
+                            {formatLectureDuration(lesson.videoDuration)}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
