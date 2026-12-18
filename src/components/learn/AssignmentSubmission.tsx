@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, ClipboardList, Loader2, Send } from 'lucide-react';
 import { assignmentsApi } from '@/lib/api/services';
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
 import { FileUpload, type UploadedFileResult } from '@/components/ui/FileUpload';
 import type { AssignmentSubmission as AssignmentSubmissionRecord, Lesson } from '@/types';
 
@@ -112,6 +113,8 @@ export function AssignmentSubmission({ lesson }: { lesson: Lesson }) {
   const [uploadCount, setUploadCount] = useState(0);
   const [saving, setSaving] = useState(false);
   const [uploaderKey, setUploaderKey] = useState(0);
+
+  useUnsavedChanges(Boolean(note || uploadedUrls.length || uploadCount));
 
   useEffect(() => {
     let cancelled = false;
