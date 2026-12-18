@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { isAxiosError } from 'axios';
+import { notFound } from 'next/navigation';
 import { coursesApi } from '@/lib/api/services';
 import { formatUsdc, courseTotalMins } from '@/lib/utils';
 import type { Course } from '@/types';
@@ -22,33 +24,19 @@ interface Props {
 }
 
 export default async function CoursePage({ params }: Props) {
-  let course: Course | null = null;
-  let error = false;
+  let course: Course;
 
   try {
     course = await coursesApi.get(params.id);
-  } catch {
-    error = true;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      notFound();
+    }
+
+    throw error;
   }
 
-  if (!course || error) {
-    return (
-      <div className="min-h-screen bg-ink-50 flex items-center justify-center px-4 py-16">
-        <div className="w-full max-w-xl text-center">
-          <p className="text-sm font-medium text-saffron-600 mb-3">Course not found</p>
-          <h1 className="font-display text-3xl font-bold text-ink-900 mb-4">
-            This course is unavailable
-          </h1>
-          <p className="text-ink-500 mb-6">
-            The course you are looking for could not be loaded. Please return to the homepage.
-          </p>
-          <Link href="/" className="btn-primary inline-flex px-6 py-3">
-            Back to homepage
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  if (!course) notFound();
 
   const totalMinutes = courseTotalMins(course.totalDuration ?? 0);
   const lessons = course.modules?.flatMap((module) => module.lessons).length ?? 0;
