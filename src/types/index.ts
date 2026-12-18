@@ -213,6 +213,12 @@ export interface Course {
   reviewCount?: number;
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
+  /** Expected study time per week, in hours. */
+  weeklyHours?: number | null;
+  /** How many weeks the course is paced over. */
+  durationWeeks?: number | null;
+  /** 1 = beginner, 2 = intermediate, 3 = advanced. Falls back to `level` when absent. */
+  difficulty?: number | null;
 }
 
 export interface LessonProgress {

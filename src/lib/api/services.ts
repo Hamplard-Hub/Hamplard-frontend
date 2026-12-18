@@ -1,4 +1,3 @@
-import { apiClient } from './client';
 import { apiClient } from "./client";
 import { getApiUrl } from "./config";
 import type {
@@ -28,16 +27,11 @@ import type {
   PaginatedResponse,
   Review,
   SavedPaymentMethod,
-  CourseModule,
   ShowcaseProject,
   ShowcaseComment,
   StudentDetail,
   StudentEnrollmentRow,
   SubmitShowcasePayload,
-  Instructor,
-  InstructorProfile,
-  InstructorSort,
-  Review,
   User,
 } from '@/types';
 import {
@@ -819,18 +813,79 @@ export const notificationsApi = {
       emitNotificationsUpdated();
     }
   },
+  /**
+   * Marks every notification for the current user as read (Issue #488).
+   *
+   * The local mirror is always updated too, so locally generated notifications
+   * (announcements, price drops) stay read even when the API call succeeds, and
+   * every open view hears about it through `hamplard:notifications-updated`.
+   */
   markAllRead: async () => {
     try {
       await apiClient.patch("/notifications/read-all");
     } catch {
-      const stored = readStorage<Array<Notification & { userKey?: string }>>(
-        NOTIFICATIONS_STORAGE_KEY,
-        [],
-      );
-      const updated = stored.map((item) => ({ ...item, read: true }));
-      writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
+      // Fall through to the local mirror below.
     }
+    const userKey = currentUserKey();
+    const stored = readStorage<Array<Notification & { userKey?: string }>>(
+      NOTIFICATIONS_STORAGE_KEY,
+      [],
+    );
+    writeStorage(
+      NOTIFICATIONS_STORAGE_KEY,
+      stored.map((item) => (item.userKey === userKey ? { ...item, read: true } : item)),
+    );
+    emitNotificationsUpdated();
+  },
+};
+
+// ----------------------------------------------------------
+// Wishlist price-drop alerts
+// ----------------------------------------------------------
+// The wishlist itself lives in the persisted zustand store; these calls keep
+// the backend informed and raise an in-app notification when a saved course
+// gets cheaper (Issue #489).
+const wishlistPriceAlertPath = (courseId: string) => `/wishlist/${courseId}/price-alert`;
+
+export const wishlistApi = {
+  setPriceAlert: async (courseId: string, enabled: boolean): Promise<void> => {
+    try {
+      await apiClient.patch(wishlistPriceAlertPath(courseId), { enabled });
+    } catch {
+      // The persisted wishlist store remains the source of truth when the backend is unavailable.
+    }
+  },
+
+  /**
+   * Adds a price-drop notification for the current user. Re-detecting the
+   * same drop is a no-op, so this is safe to call on every wishlist load.
+   */
+  notifyPriceDrop: async (payload: {
+    courseId: string;
+    courseTitle: string;
+    previousPrice: number;
+    currentPrice: number;
+  }): Promise<Notification | null> => {
+    const userKey = currentUserKey();
+    const id = `price-drop-${payload.courseId}-${payload.currentPrice}`;
+    const stored = readStorage<Array<Notification & { userKey?: string }>>(
+      NOTIFICATIONS_STORAGE_KEY,
+      [],
+    );
+    if (stored.some((item) => item.id === id && item.userKey === userKey)) return null;
+
+    const notification: Notification = {
+      id,
+      type: "PRICE_DROP",
+      title: "Price drop on a saved course",
+      message: `"${payload.courseTitle}" dropped from ${payload.previousPrice.toFixed(2)} to ${payload.currentPrice.toFixed(2)} USDC.`,
+      data: { ...payload },
+      read: false,
+      createdAt: new Date().toISOString(),
+    };
+    writeStorage(NOTIFICATIONS_STORAGE_KEY, [{ ...notification, userKey }, ...stored]);
+    emitNotificationsUpdated();
+    return notification;
   },
 };
 

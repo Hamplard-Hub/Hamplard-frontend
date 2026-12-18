@@ -6,26 +6,55 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 const STORAGE_KEY = 'hamplard_wishlist';
 
+/** Per-course price-drop alert state (Issue #489). */
+export interface PriceAlert {
+  /** Whether the learner wants to hear about price drops for this course. */
+  enabled: boolean;
+  /** The price the learner last saw; a drop is any current price below it. */
+  baselinePrice: number | null;
+}
+
 interface WishlistStore {
   courseIds: string[];
+  priceAlerts: Record<string, PriceAlert>;
   toggle:       (courseId: string) => void;
   add:          (courseId: string) => void;
   remove:       (courseId: string) => void;
   isWishlisted: (courseId: string) => boolean;
   clear:        () => void;
+  /** Turns the price-drop alert for a saved course on or off. */
+  setPriceAlert: (courseId: string, enabled: boolean, currentPrice?: number | null) => void;
+  /** Records the first price seen for a saved course, so later drops can be detected. */
+  recordPrice: (courseId: string, price: number) => void;
+  /** Accepts the current price as the new baseline, dismissing the drop. */
+  acknowledgePriceDrop: (courseId: string, price: number) => void;
 }
+
+const validPrice = (price: unknown): number | null =>
+  typeof price === 'number' && Number.isFinite(price) && price >= 0 ? price : null;
+
+const withoutAlert = (alerts: Record<string, PriceAlert>, courseId: string) => {
+  if (!(courseId in alerts)) return alerts;
+  const next = { ...alerts };
+  delete next[courseId];
+  return next;
+};
 
 export const useWishlistStore = create<WishlistStore>()(
   persist(
     (set, get) => ({
       courseIds: [],
+      priceAlerts: {},
 
       toggle: (courseId) => {
-        set((state) => ({
-          courseIds: state.courseIds.includes(courseId)
-            ? state.courseIds.filter((id) => id !== courseId)
-            : [...state.courseIds, courseId],
-        }));
+        set((state) => (
+          state.courseIds.includes(courseId)
+            ? {
+              courseIds: state.courseIds.filter((id) => id !== courseId),
+              priceAlerts: withoutAlert(state.priceAlerts, courseId),
+            }
+            : { courseIds: [...state.courseIds, courseId] }
+        ));
       },
 
       add: (courseId) => {
@@ -39,19 +68,64 @@ export const useWishlistStore = create<WishlistStore>()(
       remove: (courseId) => {
         set((state) => ({
           courseIds: state.courseIds.filter((id) => id !== courseId),
+          priceAlerts: withoutAlert(state.priceAlerts, courseId),
         }));
       },
 
       isWishlisted: (courseId) => get().courseIds.includes(courseId),
 
-      clear: () => set({ courseIds: [] }),
+      clear: () => set({ courseIds: [], priceAlerts: {} }),
+
+      setPriceAlert: (courseId, enabled, currentPrice) => {
+        set((state) => {
+          const existing = state.priceAlerts[courseId];
+          return {
+            priceAlerts: {
+              ...state.priceAlerts,
+              [courseId]: {
+                enabled,
+                baselinePrice: existing?.baselinePrice ?? validPrice(currentPrice),
+              },
+            },
+          };
+        });
+      },
+
+      recordPrice: (courseId, price) => {
+        const value = validPrice(price);
+        if (value === null) return;
+        set((state) => {
+          const existing = state.priceAlerts[courseId];
+          if (existing?.baselinePrice != null) return state;
+          return {
+            priceAlerts: {
+              ...state.priceAlerts,
+              [courseId]: { enabled: existing?.enabled ?? false, baselinePrice: value },
+            },
+          };
+        });
+      },
+
+      acknowledgePriceDrop: (courseId, price) => {
+        const value = validPrice(price);
+        if (value === null) return;
+        set((state) => ({
+          priceAlerts: {
+            ...state.priceAlerts,
+            [courseId]: {
+              enabled: state.priceAlerts[courseId]?.enabled ?? false,
+              baselinePrice: value,
+            },
+          },
+        }));
+      },
     }),
     {
       name: STORAGE_KEY,
       // createJSONStorage swallows the ReferenceError on the server, so persistence
       // simply stays inert until the store reaches the browser.
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ courseIds: state.courseIds }),
+      partialize: (state) => ({ courseIds: state.courseIds, priceAlerts: state.priceAlerts }),
     },
   ),
 );
