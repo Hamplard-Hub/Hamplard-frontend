@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Flag, X, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { showcaseApi } from '@/lib/api/services';
 import { useToast } from '@/lib/hooks/use-toast';
@@ -23,6 +23,9 @@ const REPORT_REASONS = [
 
 export function ReportModal({ project, isOpen, onClose }: ReportModalProps) {
   const toast = useToast();
+  const fieldId = useId();
+  const reasonLabelId = `${fieldId}-reason-label`;
+  const detailsId = `${fieldId}-details`;
   const [reason, setReason] = useState(REPORT_REASONS[0]);
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -95,14 +98,18 @@ export function ReportModal({ project, isOpen, onClose }: ReportModalProps) {
             </div>
 
             <div className="space-y-3">
-              <label className="label text-xs">Reason for reporting</label>
-              <div className="space-y-2" role="radiogroup" aria-label="Report reason">
-                {REPORT_REASONS.map((r) => (
+              <p id={reasonLabelId} className="label text-xs">
+                Reason for reporting
+              </p>
+              <div className="space-y-2" role="radiogroup" aria-labelledby={reasonLabelId}>
+                {REPORT_REASONS.map((r, index) => (
                   <label
                     key={r}
+                    htmlFor={`${fieldId}-reason-${index}`}
                     className="flex items-center gap-2.5 rounded-xl border border-ink-100 p-2.5 text-xs text-ink-700 hover:bg-ink-50 cursor-pointer transition-colors"
                   >
                     <input
+                      id={`${fieldId}-reason-${index}`}
                       type="radio"
                       name="reportReason"
                       value={r}
@@ -117,11 +124,11 @@ export function ReportModal({ project, isOpen, onClose }: ReportModalProps) {
             </div>
 
             <div>
-              <label htmlFor="report-details" className="label text-xs">
+              <label htmlFor={detailsId} className="label text-xs">
                 Additional context <span className="font-normal text-ink-400">(optional)</span>
               </label>
               <textarea
-                id="report-details"
+                id={detailsId}
                 rows={3}
                 placeholder="Describe why this project violates community guidelines..."
                 value={details}
