@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { TopBar } from '@/components/layout/TopBar';
 import { buildMetadata } from '@/lib/seo';
 
 // /courses is a client component; its metadata is declared here. Nested segments
@@ -11,5 +12,10 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function CoursesLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <TopBar />
+      {children}
+    </>
+  );
 }
