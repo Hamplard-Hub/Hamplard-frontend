@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, TrendingUp } from 'lucide-react';
+import { EmptyState } from '@/components/ui/EmptyState';
 import ProgressList from '@/components/dashboard/ProgressList';
 import { enrollmentsApi } from '@/lib/api/services';
 import type { Enrollment } from '@/types';
@@ -27,6 +28,14 @@ export default function ProgressPage() {
         <div className="flex justify-center py-16" aria-label="Loading progress">
           <Loader2 className="w-6 h-6 text-saffron-500 animate-spin" />
         </div>
+      ) : enrollments.length === 0 ? (
+        <EmptyState
+          icon={<TrendingUp className="w-6 h-6" />}
+          title="No learning progress yet"
+          description="Enroll in a course and your lessons, hours learned, and completion will be tracked here."
+          actionLabel="Browse courses"
+          actionHref="/courses"
+        />
       ) : (
         <ProgressList enrollments={enrollments} />
       )}

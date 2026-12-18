@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
-import { coursesApi } from '@/lib/api/services';
+import { BellRing, Heart, ShoppingCart, Trash2, TrendingDown } from 'lucide-react';
+import { coursesApi, wishlistApi } from '@/lib/api/services';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { Button } from '@/components/ui/Button';
+import { Switch } from '@/components/ui/Switch';
+import { formatUsdc } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useCartStore } from '@/lib/hooks/use-cart-store';
@@ -17,10 +19,22 @@ type BulkAction = 'move' | 'clear';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
+interface PriceDrop {
+  course: Course;
+  previousPrice: number;
+  percent: number;
+}
+
 export default function WishlistPage() {
   const courseIds      = useWishlistStore((state) => state.courseIds);
   const removeFromList = useWishlistStore((state) => state.remove);
   const clearWishlist  = useWishlistStore((state) => state.clear);
+  const priceAlerts    = useWishlistStore((state) => state.priceAlerts);
+  const savedPrices    = useWishlistStore((state) => state.savedPrices);
+  const setPriceAlert  = useWishlistStore((state) => state.setPriceAlert);
+  const mergeAlerts    = useWishlistStore((state) => state.mergePriceAlerts);
+  const recordPrice    = useWishlistStore((state) => state.recordPrice);
+  const acknowledge    = useWishlistStore((state) => state.acknowledgePrice);
   const addToCart      = useCartStore((state) => state.addItems);
   const hydrated       = useWishlistHydrated();
   const toast          = useToast();
@@ -64,8 +78,73 @@ export default function WishlistPage() {
     return () => { cancelled = true; };
   }, [hydrated, courseIds]);
 
+  // Pull alert settings saved on the server once the local copy is ready.
+  // When the backend is unreachable the locally persisted settings stay.
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    wishlistApi.getPriceAlerts().then((alerts) => {
+      if (!cancelled && alerts) mergeAlerts(alerts);
+    });
+    return () => { cancelled = true; };
+  }, [hydrated, mergeAlerts]);
+
+  // Remember the price each course had the first time we saw it, so later
+  // visits can tell whether it dropped.
+  useEffect(() => {
+    Object.values(courses).forEach((course) => recordPrice(course.id, Number(course.price)));
+  }, [courses, recordPrice]);
+
   // Driven by the store's order so un-hearting a card removes it immediately.
   const saved        = courseIds.map((id) => courses[id]).filter(Boolean) as Course[];
+
+  const priceDrops = useMemo<Record<string, PriceDrop>>(() => {
+    const drops: Record<string, PriceDrop> = {};
+    saved.forEach((course) => {
+      const previousPrice = savedPrices[course.id];
+      const price = Number(course.price);
+      if (!priceAlerts[course.id] || previousPrice == null || !(price < previousPrice)) return;
+      drops[course.id] = {
+        course,
+        previousPrice,
+        percent: previousPrice > 0 ? Math.round((1 - price / previousPrice) * 100) : 0,
+      };
+    });
+    return drops;
+  }, [saved, savedPrices, priceAlerts]);
+  const dropList = Object.values(priceDrops);
+
+  // Notify once per course and price while the page is open.
+  const notifiedDrops = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const fresh = dropList.filter(({ course }) => !notifiedDrops.current.has(`${course.id}:${course.price}`));
+    if (fresh.length === 0) return;
+    fresh.forEach(({ course }) => notifiedDrops.current.add(`${course.id}:${course.price}`));
+    toast.success({
+      title: fresh.length === 1
+        ? `Price drop: ${fresh[0].course.title}`
+        : `${plural(fresh.length, 'course')} on your wishlist dropped in price`,
+      description: fresh.length === 1
+        ? `Now ${formatUsdc(fresh[0].course.price)} USDC, down from ${formatUsdc(fresh[0].previousPrice)}.`
+        : 'Look for the price-drop badges below.',
+    });
+  }, [dropList, toast]);
+
+  const handleTogglePriceAlert = async (course: Course, enabled: boolean) => {
+    setPriceAlert(course.id, enabled);
+    if (enabled) recordPrice(course.id, Number(course.price));
+    const synced = await wishlistApi.setPriceAlert(course.id, enabled, Number(course.price));
+    toast.success({
+      title: enabled ? 'Price-drop alert on' : 'Price-drop alert off',
+      description: [
+        enabled
+          ? `We will let you know if "${course.title}" drops below ${formatUsdc(savedPrices[course.id] ?? course.price)} USDC.`
+          : `You will no longer get price alerts for "${course.title}".`,
+        synced ? null : 'Saved on this device.',
+      ].filter(Boolean).join(' '),
+    });
+  };
+
   const unavailable  = hydrated && !loading ? courseIds.length - saved.length : 0;
   const bulkDisabled = !hydrated || loading || bulkAction !== null;
 
@@ -188,10 +267,60 @@ export default function WishlistPage() {
         />
       ) : (
         <>
+          {dropList.length > 0 && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-3 rounded-xl border border-leaf-500/30 bg-leaf-50 p-4 text-sm text-leaf-700"
+            >
+              <BellRing className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                <span className="font-semibold">
+                  {dropList.length === 1
+                    ? 'A course on your wishlist dropped in price.'
+                    : `${plural(dropList.length, 'course')} on your wishlist dropped in price.`}
+                </span>{' '}
+                Now could be a good time to enroll.
+              </p>
+            </div>
+          )}
           <div className="course-grid">
-            {saved.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
+            {saved.map((course) => {
+              const drop = priceDrops[course.id];
+              return (
+                <div key={course.id} className="flex flex-col gap-2">
+                  <CourseCard course={course} />
+                  {drop && (
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-leaf-50 px-3 py-2 text-xs text-leaf-700">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        {drop.percent > 0 ? `Price dropped ${drop.percent}%` : 'Price dropped'}
+                        <span className="font-normal">
+                          (was {formatUsdc(drop.previousPrice)})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => acknowledge(course.id, Number(course.price))}
+                        className="rounded-md px-2 py-1 font-medium hover:bg-leaf-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf-500"
+                        aria-label={`Dismiss price drop for ${course.title}`}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                  <div className="rounded-xl border border-ink-100 bg-white px-3 py-2">
+                    <Switch
+                      size="sm"
+                      checked={Boolean(priceAlerts[course.id])}
+                      onCheckedChange={(enabled) => handleTogglePriceAlert(course, enabled)}
+                      label="Price-drop alert"
+                      aria-label={`Price-drop alert for ${course.title}`}
+                      className="items-center"
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
           {unavailable > 0 && (
             <p className="text-xs text-ink-400 mt-4">

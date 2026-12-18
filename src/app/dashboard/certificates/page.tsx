@@ -52,9 +52,9 @@ export default function CertificatesPage() {
         <EmptyState
           icon={<Award className="w-6 h-6" />}
           title="No certificates yet"
-          description="Complete a course to earn your first blockchain-verified certificate."
-          actionLabel="Go to my courses"
-          actionHref="/dashboard/courses"
+          description="Complete a course to earn your first blockchain-verified certificate. Find a course to get started."
+          actionLabel="Browse courses"
+          actionHref="/courses"
         />
       ) : (
         <div className="space-y-4">

@@ -213,6 +213,10 @@ export interface Course {
   reviewCount?: number;
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
+  /** Expected hours of study per week. */
+  hoursPerWeek?: number | null;
+  /** Expected course length in weeks. */
+  durationWeeks?: number | null;
 }
 
 export interface LessonProgress {
