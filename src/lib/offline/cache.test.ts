@@ -78,6 +78,34 @@ describe('offline cache', () => {
       expect(formatBytes(1024 * 1024 * 12)).toBe('12 MB');
       expect(formatBytes(1024 * 1024 * 12.5)).toBe('12.5 MB');
     });
+
+    it('keeps one decimal for megabyte values below 100', () => {
+      const MB = 1024 * 1024;
+      expect(formatBytes(MB * 12.5)).not.toBe('13 MB');
+      expect(formatBytes(MB * 10.25)).toBe('10.3 MB');
+      expect(formatBytes(MB * 45.7)).toBe('45.7 MB');
+      expect(formatBytes(MB * 99.9)).toBe('99.9 MB');
+    });
+
+    it('strips a trailing ".0" from sub-100 MB values', () => {
+      const MB = 1024 * 1024;
+      expect(formatBytes(MB * 12)).toBe('12 MB');
+      expect(formatBytes(MB * 50.02)).toBe('50 MB');
+      expect(formatBytes(MB * 99.99)).toBe('100 MB');
+    });
+
+    it('rounds megabyte values of 100 and above to whole numbers', () => {
+      const MB = 1024 * 1024;
+      expect(formatBytes(MB * 100)).toBe('100 MB');
+      expect(formatBytes(MB * 150.4)).toBe('150 MB');
+      expect(formatBytes(MB * 512.6)).toBe('513 MB');
+    });
+
+    it('keeps the existing precision rules for kilobytes and gigabytes', () => {
+      expect(formatBytes(1024 * 12.5)).toBe('13 KB');
+      expect(formatBytes(1024 ** 3 * 1.25)).toBe('1.3 GB');
+      expect(formatBytes(1024 ** 3 * 2)).toBe('2 GB');
+    });
   });
 
   describe('toAbsoluteUrl', () => {

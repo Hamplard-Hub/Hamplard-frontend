@@ -128,6 +128,63 @@ describe('ConversationList Component', () => {
 
     expect(onSelect).toHaveBeenCalledWith('conv-1');
   });
+
+  it('renders a semantic list of buttons without invalid ARIA selection props', () => {
+    render(
+      <ConversationList
+        conversations={mockConversations}
+        selectedId="conv-2"
+        onSelect={vi.fn()}
+      />
+    );
+
+    const list = screen.getByRole('list', { name: /conversations/i });
+    expect(list.tagName).toBe('UL');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+
+    const buttons = screen
+      .getAllByRole('button')
+      .filter((btn) => list.contains(btn));
+    expect(buttons).toHaveLength(2);
+    buttons.forEach((btn) => {
+      expect(btn).toHaveAttribute('type', 'button');
+      expect(btn).not.toHaveAttribute('role');
+      expect(btn).not.toHaveAttribute('aria-selected');
+    });
+  });
+
+  it('marks only the active conversation with aria-current="true"', () => {
+    render(
+      <ConversationList
+        conversations={mockConversations}
+        selectedId="conv-2"
+        onSelect={vi.fn()}
+      />
+    );
+
+    const active = screen.getByRole('button', { name: /Chidi Okafor/i });
+    const inactive = screen.getByRole('button', { name: /Amina Adeleke/i });
+
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(inactive).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows an empty state outside the list when nothing matches the search', () => {
+    render(
+      <ConversationList
+        conversations={mockConversations}
+        selectedId={null}
+        onSelect={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: /search conversations/i }), {
+      target: { value: 'no-such-conversation' },
+    });
+
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No conversations found.');
+  });
 });
 
 describe('MessageThread Component', () => {

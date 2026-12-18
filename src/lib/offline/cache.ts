@@ -195,15 +195,28 @@ export async function getStorageUsage(): Promise<OfflineStorageUsage> {
   }
 }
 
-/** Formats a byte count for display (e.g. `12.4 MB`). */
+/**
+ * Formats a byte count for display (e.g. `12.4 MB`).
+ *
+ * - Bytes are always whole numbers.
+ * - Megabytes below 100 keep one decimal so typical lesson sizes stay
+ *   precise (`12.5 MB` rather than `13 MB`); larger values are rounded.
+ * - Other units keep one decimal below 10 and are rounded above that.
+ *
+ * A trailing `.0` is always stripped (`12.0 MB` → `12 MB`).
+ */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
   const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
   const value = bytes / 1024 ** exponent;
-  if (exponent === 0) return `${Math.round(value)} ${units[exponent]}`;
-  if (value >= 10) return `${Math.round(value)} ${units[exponent]}`;
-  // Keep up to one decimal, strip a trailing .0
-  const rounded = Math.round(value * 10) / 10;
-  return `${rounded} ${units[exponent]}`;
+  const unit = units[exponent];
+
+  if (exponent === 0) return `${Math.round(value)} ${unit}`;
+
+  const decimalThreshold = unit === 'MB' ? 100 : 10;
+  if (value >= decimalThreshold) return `${Math.round(value)} ${unit}`;
+
+  // Keep one decimal, strip a trailing .0
+  return `${value.toFixed(1).replace(/\.0$/, '')} ${unit}`;
 }
