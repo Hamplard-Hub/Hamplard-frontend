@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Settings2, ShieldCheck, X } from 'lucide-react';
 import { useToast } from '@/lib/hooks/use-toast';
 
@@ -55,6 +55,7 @@ function writeConsent(preferences: CookiePreferences) {
 export function CookieConsentBanner() {
   const [isVisible, setIsVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const preferenceIdPrefix = useId();
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultPreferences);
   const toast = useToast();
 
@@ -195,6 +196,8 @@ export function CookieConsentBanner() {
               ]).map((option) => {
                 const checked = preferences[option.key];
                 const isDisabled = option.key === 'necessary';
+                const titleId = `${preferenceIdPrefix}-${option.key}-title`;
+                const descriptionId = `${preferenceIdPrefix}-${option.key}-description`;
 
                 return (
                   <div
@@ -203,20 +206,25 @@ export function CookieConsentBanner() {
                   >
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#26215C]">{option.title}</span>
+                        <span id={titleId} className="font-semibold text-[#26215C]">
+                          {option.title}
+                        </span>
                         {option.key === 'necessary' ? (
                           <span className="rounded-full bg-[#E7E4FF] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7F77DD]">
                             Required
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-sm leading-6 text-[#5A5578]">{option.description}</p>
+                      <p id={descriptionId} className="mt-1 text-sm leading-6 text-[#5A5578]">
+                        {option.description}
+                      </p>
                     </div>
 
                     <button
                       type="button"
                       role="switch"
-                      aria-label={option.title}
+                      aria-labelledby={titleId}
+                      aria-describedby={descriptionId}
                       aria-checked={checked}
                       disabled={isDisabled}
                       onClick={() => {

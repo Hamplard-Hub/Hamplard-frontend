@@ -274,6 +274,7 @@ export function PaymentForm({
           ).map((option) => (
             <label
               key={option.value}
+              htmlFor={`${fieldId}-method-${option.value}`}
               className={cn(
                 'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
                 method === option.value
@@ -282,6 +283,7 @@ export function PaymentForm({
               )}
             >
               <input
+                id={`${fieldId}-method-${option.value}`}
                 type="radio"
                 name="payment-method"
                 value={option.value}
@@ -357,6 +359,9 @@ export function PaymentForm({
                 </span>
               </div>
               <div
+                role="group"
+                aria-labelledby={`${fieldId}-number-label`}
+                aria-describedby={cardErrors.cardNumber ? `${fieldId}-number-error` : undefined}
                 className={cn(
                   ELEMENT_WRAPPER_CLASS,
                   cardErrors.cardNumber && 'border-rose-500',
@@ -373,8 +378,13 @@ export function PaymentForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <span className="mb-1.5 block text-sm text-ink-700">Expiry date</span>
+                <span className="mb-1.5 block text-sm text-ink-700" id={`${fieldId}-expiry-label`}>
+                  Expiry date
+                </span>
                 <div
+                  role="group"
+                  aria-labelledby={`${fieldId}-expiry-label`}
+                  aria-describedby={cardErrors.cardExpiry ? `${fieldId}-expiry-error` : undefined}
                   className={cn(
                     ELEMENT_WRAPPER_CLASS,
                     cardErrors.cardExpiry && 'border-rose-500',
@@ -390,8 +400,13 @@ export function PaymentForm({
               </div>
 
               <div>
-                <span className="mb-1.5 block text-sm text-ink-700">Security code (CVC)</span>
+                <span className="mb-1.5 block text-sm text-ink-700" id={`${fieldId}-cvc-label`}>
+                  Security code (CVC)
+                </span>
                 <div
+                  role="group"
+                  aria-labelledby={`${fieldId}-cvc-label`}
+                  aria-describedby={cardErrors.cardCvc ? `${fieldId}-cvc-error` : undefined}
                   className={cn(
                     ELEMENT_WRAPPER_CLASS,
                     cardErrors.cardCvc && 'border-rose-500',
