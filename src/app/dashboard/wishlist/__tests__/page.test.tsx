@@ -5,7 +5,13 @@ import type { Course } from '@/types';
 
 const { getCourse } = vi.hoisted(() => ({ getCourse: vi.fn() }));
 
-vi.mock('@/lib/api/services', () => ({ coursesApi: { get: getCourse } }));
+vi.mock('@/lib/api/services', () => ({
+  coursesApi: { get: getCourse },
+  wishlistApi: {
+    getPriceAlerts: vi.fn(async () => null),
+    setPriceAlert: vi.fn(async () => false),
+  },
+}));
 vi.mock('@/components/courses/CourseCard', () => ({
   CourseCard: ({ course }: { course: Course }) => <div data-testid="course-card">{course.title}</div>,
 }));

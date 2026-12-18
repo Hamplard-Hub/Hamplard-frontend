@@ -216,7 +216,15 @@ const SORT_OPTIONS: { id: SortOption; label: string }[] = [
 
 // ── Empty state ────────────────────────────────────────────────────────────
 
-function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) {
+function EmptyState({
+  tab,
+  hasSearch,
+  onClearSearch,
+}: {
+  tab: FilterTab;
+  hasSearch: boolean;
+  onClearSearch: () => void;
+}) {
   const messages: Record<FilterTab, { emoji: string; title: string; body: string }> = {
     all:          { emoji: '📚', title: 'No courses yet',       body: 'Browse the catalogue and start your learning journey.' },
     'in-progress':{ emoji: '▶️',  title: 'Nothing in progress', body: 'Start a course and your active learning will appear here.' },
@@ -225,19 +233,24 @@ function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) 
   };
   const { emoji, title, body } = messages[tab];
   return (
-    <div className="card p-14 text-center col-span-full">
-      <span className="text-5xl block mb-4">{emoji}</span>
+    <div className="card p-14 text-center col-span-full" role="status">
+      <span className="text-5xl block mb-4" aria-hidden="true">{hasSearch ? '🔍' : emoji}</span>
       <p className="text-base font-semibold text-ink-900 mb-1">
         {hasSearch ? `No results for your search` : title}
       </p>
       <p className="text-sm text-ink-400 mb-6">
         {hasSearch ? 'Try a different keyword.' : body}
       </p>
-      {!hasSearch && tab === 'all' && (
-        <Link href="/" className="btn-primary inline-flex">
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {hasSearch && (
+          <button type="button" onClick={onClearSearch} className="btn-secondary inline-flex">
+            Clear search
+          </button>
+        )}
+        <Link href="/courses" className="btn-primary inline-flex">
           Browse courses
         </Link>
-      )}
+      </div>
     </div>
   );
 }
@@ -403,7 +416,11 @@ export default function MyCoursesPage() {
         </div>
       ) : visible.length === 0 ? (
         <div className="course-grid">
-          <EmptyState tab={activeTab} hasSearch={search.length > 0} />
+          <EmptyState
+            tab={activeTab}
+            hasSearch={search.trim().length > 0}
+            onClearSearch={() => setSearch('')}
+          />
         </div>
       ) : (
         <div className="course-grid" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>

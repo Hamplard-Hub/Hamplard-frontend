@@ -11,6 +11,7 @@ import { useCompareStore } from '@/lib/hooks/use-compare-store';
 import { useHoverPrefetch } from '@/lib/hooks/useHoverPrefetch';
 import { courseInstructorPath } from '@/lib/instructors';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { CourseEffort } from '@/components/courses/CourseEffort';
 import type { Course } from '@/types';
 
 type BadgeVariant = 'bestseller' | 'new' | 'hot';
@@ -205,6 +206,9 @@ export function CourseCard({
               instructorName
             )}
           </p>
+
+          {/* Difficulty meter + weekly time commitment */}
+          <CourseEffort course={course} className="mb-3" />
 
           {/* Star rating + review count */}
           {rating !== null && (

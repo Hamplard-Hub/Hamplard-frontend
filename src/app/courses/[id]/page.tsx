@@ -6,6 +6,7 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { CourseEffort, DifficultyMeter, getTimeCommitment } from '@/components/courses/CourseEffort';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -52,6 +53,7 @@ export default async function CoursePage({ params }: Props) {
 
   const totalMinutes = courseTotalMins(course.totalDuration ?? 0);
   const lessons = course.modules?.flatMap((module) => module.lessons).length ?? 0;
+  const commitment = getTimeCommitment(course);
 
   return (
     <div className="min-h-screen bg-ink-50 px-5 py-16">
@@ -99,6 +101,7 @@ export default async function CoursePage({ params }: Props) {
                 {course.description ??
                   'A practical Hamplard course with verified lessons and certification.'}
               </p>
+              <CourseEffort course={course} size="md" />
             </div>
 
             <div className="flex items-center gap-2 border-b border-ink-200 pt-2">
@@ -134,6 +137,16 @@ export default async function CoursePage({ params }: Props) {
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Duration:</span> {totalMinutes} min
+                </p>
+                {commitment && (
+                  <p>
+                    <span className="font-medium text-ink-900">Time commitment:</span>{' '}
+                    {commitment.label}
+                  </p>
+                )}
+                <p className="flex items-center gap-2">
+                  <span className="font-medium text-ink-900">Difficulty:</span>
+                  <DifficultyMeter level={course.level} />
                 </p>
                 <p>
                   <span className="font-medium text-ink-900">Instructor:</span>{' '}

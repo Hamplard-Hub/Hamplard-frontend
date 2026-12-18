@@ -775,6 +775,47 @@ export const announcementsApi = {
 };
 
 // ----------------------------------------------------------
+// Wishlist price-drop alerts
+// ----------------------------------------------------------
+export const wishlistApi = {
+  /**
+   * Price-drop alert settings saved on the server, keyed by course id.
+   * Returns null when the backend is unreachable so callers keep their
+   * locally persisted settings instead of wiping them.
+   */
+  getPriceAlerts: async (): Promise<Record<string, boolean> | null> => {
+    try {
+      const { data } = await apiClient.get<ApiResponse<Record<string, boolean>>>(
+        "/wishlist/price-alerts",
+      );
+      return data.data ?? {};
+    } catch {
+      return null;
+    }
+  },
+  /**
+   * Turn the price-drop alert for one wishlisted course on or off.
+   * Resolves true when the server saved it, false when only the local copy
+   * (persisted by the wishlist store) has it.
+   */
+  setPriceAlert: async (
+    courseId: string,
+    enabled: boolean,
+    baselinePrice?: number,
+  ): Promise<boolean> => {
+    try {
+      await apiClient.put(
+        `/wishlist/${encodeURIComponent(courseId)}/price-alert`,
+        { enabled, baselinePrice },
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  },
+};
+
+// ----------------------------------------------------------
 // Notifications
 // ----------------------------------------------------------
 export const notificationsApi = {
@@ -816,8 +857,9 @@ export const notificationsApi = {
         item.id === id ? { ...item, read: true } : item,
       );
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    // Let every unread badge (header, top bar, bottom tabs) refresh.
+    emitNotificationsUpdated();
   },
   markAllRead: async () => {
     try {
@@ -827,10 +869,14 @@ export const notificationsApi = {
         NOTIFICATIONS_STORAGE_KEY,
         [],
       );
-      const updated = stored.map((item) => ({ ...item, read: true }));
+      const userKey = currentUserKey();
+      const updated = stored.map((item) =>
+        item.userKey === userKey ? { ...item, read: true } : item,
+      );
       writeStorage(NOTIFICATIONS_STORAGE_KEY, updated);
-      emitNotificationsUpdated();
     }
+    // Clear the unread badge everywhere, whether the server or local copy changed.
+    emitNotificationsUpdated();
   },
 };
 

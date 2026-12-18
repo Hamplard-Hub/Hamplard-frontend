@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { cn, timeAgo } from '@/lib/utils';
 import type { Notification } from '@/types';
-import { isToday } from 'date-fns';
+import { groupNotificationsByDay } from '@/lib/notifications/grouping';
 import { useNotificationStore } from '@/lib/hooks/use-notification-store';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -177,8 +177,7 @@ export function NotificationDropdown() {
   }, [open]);
 
   // ── Group by date ──────────────────────────────────────────────────────────
-  const todayItems = notifications.filter((n) => isToday(new Date(n.createdAt)));
-  const earlierItems = notifications.filter((n) => !isToday(new Date(n.createdAt)));
+  const groups = groupNotificationsByDay(notifications);
 
   // ─── Render ────────────────────────────────────────────────────────────────
   return (
@@ -230,8 +229,8 @@ export function NotificationDropdown() {
                 onClick={markAllRead}
                 className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
               >
-                <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
+                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Mark all as read
               </button>
             )}
           </div>
@@ -251,31 +250,17 @@ export function NotificationDropdown() {
                 <p className="text-xs text-white/30">No notifications yet.</p>
               </div>
             ) : (
-              <>
-                {/* Today */}
-                {todayItems.length > 0 && (
-                  <section aria-label="Today's notifications">
-                    <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
-                      Today
-                    </p>
-                    {todayItems.map((n) => (
-                      <NotificationRow key={n.id} notification={n} onRead={markRead} />
-                    ))}
-                  </section>
-                )}
-
-                {/* Earlier */}
-                {earlierItems.length > 0 && (
-                  <section aria-label="Earlier notifications">
-                    <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
-                      Earlier
-                    </p>
-                    {earlierItems.map((n) => (
-                      <NotificationRow key={n.id} notification={n} onRead={markRead} />
-                    ))}
-                  </section>
-                )}
-              </>
+              /* Today / Yesterday / Earlier */
+              groups.map((group) => (
+                <section key={group.key} aria-label={`${group.label} notifications`}>
+                  <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
+                    {group.label}
+                  </p>
+                  {group.items.map((n) => (
+                    <NotificationRow key={n.id} notification={n} onRead={markRead} />
+                  ))}
+                </section>
+              ))
             )}
           </div>
 
