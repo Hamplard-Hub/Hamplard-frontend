@@ -4,9 +4,14 @@ import React, {
   useRef, useState, useEffect, useCallback,
   forwardRef, useImperativeHandle
 } from 'react';
-import { Loader2, Headphones } from 'lucide-react';
+import { Loader2, Headphones, CloudOff } from 'lucide-react';
 import { VideoControls } from './VideoControls';
 import { useLowBandwidth } from '@/lib/hooks/use-low-bandwidth';
+import {
+  enqueueProgress,
+  flushProgressQueueOnReconnect,
+  hasQueuedProgress,
+} from '@/lib/offline/progress-queue';
 import type { VideoQualityLevel, VideoQualities } from '@/types';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -84,6 +89,8 @@ export const VideoPlayer = forwardRef<
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [buffering,    setBuffering]    = useState(false);
   const [showControls, setShowControls] = useState(true);
+  // Tracks whether progress writes are waiting to sync (shows the badge).
+  const [pendingSync,  setPendingSync]  = useState(false);
 
   // ── Low-bandwidth mode ────────────────────────────────────────
   const { enabled: lowBandwidth } = useLowBandwidth();
@@ -123,12 +130,31 @@ export const VideoPlayer = forwardRef<
       const isNetworkError = !error || !(error as { response?: unknown }).response;
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
       if (isNetworkError || offline) {
-        const { queueProgressUpdate } = await import('@/lib/offline');
-        queueProgressUpdate({ lessonId, enrollmentId, watchedSecs: watched });
+        enqueueProgress({ lessonId, enrollmentId, watchedSecs: watched });
+        setPendingSync(true);
       }
       // silently swallow — progress save should never crash the player
     }
   }, [enrollmentId, lessonId, onProgress]);
+
+  // ── Save completion helper ────────────────────────────────────
+  const saveCompletion = useCallback(async () => {
+    const vid = videoRef.current;
+    if (!vid || !enrollmentId || !lessonId) return;
+    const watched = Math.floor(vid.currentTime);
+    try {
+      const { lessonsApi } = await import('@/lib/api/services');
+      await lessonsApi.markComplete(lessonId, enrollmentId, watched);
+    } catch (error) {
+      // Offline: keep the completion so it is reconciled when back online.
+      const isNetworkError = !error || !(error as { response?: unknown }).response;
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+      if (isNetworkError || offline) {
+        enqueueProgress({ lessonId, enrollmentId, watchedSecs: watched, completed: true });
+        setPendingSync(true);
+      }
+    }
+  }, [enrollmentId, lessonId]);
 
   // ── Auto-save every 30 s ──────────────────────────────────────
   useEffect(() => {
@@ -137,6 +163,14 @@ export const VideoPlayer = forwardRef<
       if (saveTimerRef.current) clearInterval(saveTimerRef.current);
     };
   }, [saveProgress]);
+
+  // ── Replay queued writes once connectivity returns ────────────
+  useEffect(() => {
+    setPendingSync(hasQueuedProgress());
+    return flushProgressQueueOnReconnect(() => {
+      setPendingSync(hasQueuedProgress());
+    });
+  }, []);
 
   // ── Sync subtitle track visibility ───────────────────────────
   useEffect(() => {
@@ -262,6 +296,7 @@ export const VideoPlayer = forwardRef<
       vid.currentTime / vid.duration >= COMPLETION_THRESHOLD
     ) {
       completedRef.current = true;
+      void saveCompletion();
       onComplete?.();
     }
   };
@@ -409,6 +444,18 @@ export const VideoPlayer = forwardRef<
           <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
           {audioOnly ? 'Show video' : 'Audio only'}
         </button>
+      )}
+
+      {/* Offline-sync indicator */}
+      {pendingSync && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute top-3 left-3 z-20 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white/90"
+        >
+          <CloudOff className="h-3 w-3" aria-hidden="true" />
+          Saved offline
+        </div>
       )}
 
       {/* The actual <video> element */}
