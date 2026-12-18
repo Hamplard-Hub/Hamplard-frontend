@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { cn, timeAgo } from '@/lib/utils';
 import type { Notification } from '@/types';
-import { isToday } from 'date-fns';
 import { useNotificationStore } from '@/lib/hooks/use-notification-store';
+import {
+  groupNotificationsByDay,
+  notificationTypeLabel,
+  notificationTypes,
+} from '@/lib/notifications';
+
+const ALL_TYPES = 'ALL';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -32,6 +38,8 @@ function notificationHref(n: Notification): string {
       return '/dashboard/courses';
     case 'PAYMENT_RECEIVED':
       return '/dashboard/instructor';
+    case 'PRICE_DROP':
+      return '/dashboard/wishlist';
     default:
       return '/notifications';
   }
@@ -59,6 +67,7 @@ const TYPE_AVATAR_BG: Record<string, string> = {
   ASSIGNMENT_SUBMITTED: 'bg-blue-500',
   PAYMENT_RECEIVED: 'bg-leaf-500',
   NEW_ENROLLMENT: 'bg-saffron-500',
+  PRICE_DROP: 'bg-rose-500',
 };
 
 // ─── Sub-component: single notification row ───────────────────────────────────
@@ -133,6 +142,7 @@ function NotificationRow({ notification: n, onRead }: NotificationRowProps) {
 
 export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<string>(ALL_TYPES);
 
   const { notifications, loading, fetched, fetchNotifications, markRead, markAllRead } =
     useNotificationStore();
@@ -150,6 +160,15 @@ export function NotificationDropdown() {
       fetchNotifications();
     }
   }, [open, fetched, fetchNotifications]);
+
+  // ── Stay in sync with other views (notifications page, price-drop alerts) ──
+  useEffect(() => {
+    function handleUpdated() {
+      if (useNotificationStore.getState().fetched) fetchNotifications();
+    }
+    window.addEventListener('hamplard:notifications-updated', handleUpdated);
+    return () => window.removeEventListener('hamplard:notifications-updated', handleUpdated);
+  }, [fetchNotifications]);
 
   // ── Outside click ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -176,9 +195,15 @@ export function NotificationDropdown() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
-  // ── Group by date ──────────────────────────────────────────────────────────
-  const todayItems = notifications.filter((n) => isToday(new Date(n.createdAt)));
-  const earlierItems = notifications.filter((n) => !isToday(new Date(n.createdAt)));
+  // ── Filter by type, then group by day ──────────────────────────────────────
+  const types = useMemo(() => notificationTypes(notifications), [notifications]);
+  const activeFilter = typeFilter === ALL_TYPES || types.includes(typeFilter) ? typeFilter : ALL_TYPES;
+  const groups = useMemo(
+    () => groupNotificationsByDay(
+      activeFilter === ALL_TYPES ? notifications : notifications.filter((n) => n.type === activeFilter),
+    ),
+    [notifications, activeFilter],
+  );
 
   // ─── Render ────────────────────────────────────────────────────────────────
   return (
@@ -230,11 +255,33 @@ export function NotificationDropdown() {
                 onClick={markAllRead}
                 className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
               >
-                <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
+                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Mark all as read
               </button>
             )}
           </div>
+
+          {/* Type filter */}
+          {types.length > 1 && (
+            <div className="border-b border-white/10 px-4 py-2">
+              <label htmlFor="notification-dropdown-type" className="sr-only">
+                Filter notifications by type
+              </label>
+              <select
+                id="notification-dropdown-type"
+                value={activeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="w-full rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
+              >
+                <option value={ALL_TYPES} className="text-ink-900">All types</option>
+                {types.map((type) => (
+                  <option key={type} value={type} className="text-ink-900">
+                    {notificationTypeLabel(type)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Body */}
           <div className="max-h-[420px] overflow-y-auto">
@@ -250,32 +297,28 @@ export function NotificationDropdown() {
                 <p className="text-sm text-white/50">You're all caught up!</p>
                 <p className="text-xs text-white/30">No notifications yet.</p>
               </div>
+            ) : groups.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                <p className="text-sm text-white/50">No notifications of this type.</p>
+                <button
+                  type="button"
+                  onClick={() => setTypeFilter(ALL_TYPES)}
+                  className="text-xs font-medium text-hamplard-primary hover:text-white focus:outline-none focus-visible:underline"
+                >
+                  Show all types
+                </button>
+              </div>
             ) : (
-              <>
-                {/* Today */}
-                {todayItems.length > 0 && (
-                  <section aria-label="Today's notifications">
-                    <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
-                      Today
-                    </p>
-                    {todayItems.map((n) => (
-                      <NotificationRow key={n.id} notification={n} onRead={markRead} />
-                    ))}
-                  </section>
-                )}
-
-                {/* Earlier */}
-                {earlierItems.length > 0 && (
-                  <section aria-label="Earlier notifications">
-                    <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
-                      Earlier
-                    </p>
-                    {earlierItems.map((n) => (
-                      <NotificationRow key={n.id} notification={n} onRead={markRead} />
-                    ))}
-                  </section>
-                )}
-              </>
+              groups.map(({ label, items }) => (
+                <section key={label} aria-label={`${label} notifications`}>
+                  <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-white/40">
+                    {label}
+                  </p>
+                  {items.map((n) => (
+                    <NotificationRow key={n.id} notification={n} onRead={markRead} />
+                  ))}
+                </section>
+              ))
             )}
           </div>
 

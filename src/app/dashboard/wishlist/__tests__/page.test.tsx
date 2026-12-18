@@ -3,9 +3,16 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Course } from '@/types';
 
-const { getCourse } = vi.hoisted(() => ({ getCourse: vi.fn() }));
+const { getCourse, setPriceAlertApi, notifyPriceDrop } = vi.hoisted(() => ({
+  getCourse: vi.fn(),
+  setPriceAlertApi: vi.fn(async () => undefined),
+  notifyPriceDrop: vi.fn(async () => null),
+}));
 
-vi.mock('@/lib/api/services', () => ({ coursesApi: { get: getCourse } }));
+vi.mock('@/lib/api/services', () => ({
+  coursesApi: { get: getCourse },
+  wishlistApi: { setPriceAlert: setPriceAlertApi, notifyPriceDrop },
+}));
 vi.mock('@/components/courses/CourseCard', () => ({
   CourseCard: ({ course }: { course: Course }) => <div data-testid="course-card">{course.title}</div>,
 }));
@@ -35,7 +42,9 @@ describe('WishlistPage bulk actions', () => {
   beforeEach(() => {
     localStorage.clear();
     useCartStore.setState({ items: [] });
-    useWishlistStore.setState({ courseIds: ['c-1', 'c-2'] });
+    useWishlistStore.setState({ courseIds: ['c-1', 'c-2'], priceAlerts: {} });
+    setPriceAlertApi.mockClear();
+    notifyPriceDrop.mockClear();
     getCourse.mockReset();
     getCourse.mockImplementation(async (id: string) => COURSES[id]);
   });
@@ -131,5 +140,65 @@ describe('WishlistPage bulk actions', () => {
     expect(await screen.findByText(/your wishlist is empty/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /move all to cart/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /clear wishlist/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('WishlistPage price-drop alerts', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useCartStore.setState({ items: [] });
+    useWishlistStore.setState({ courseIds: ['c-1', 'c-2'], priceAlerts: {} });
+    setPriceAlertApi.mockClear();
+    notifyPriceDrop.mockClear();
+    getCourse.mockReset();
+    getCourse.mockImplementation(async (id: string) => COURSES[id]);
+  });
+
+  it('persists a per-course alert toggle and syncs it with the API', async () => {
+    renderPage();
+    await screen.findAllByTestId('course-card');
+
+    const toggle = screen.getByRole('switch', { name: /price-drop alerts for tailoring basics/i });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(useWishlistStore.getState().priceAlerts['c-1']).toEqual({ enabled: true, baselinePrice: 20 });
+    expect(setPriceAlertApi).toHaveBeenCalledWith('c-1', true);
+  });
+
+  it('shows a badge, a callout and raises a notification when a watched price drops', async () => {
+    useWishlistStore.setState({
+      priceAlerts: { 'c-1': { enabled: true, baselinePrice: 40 } },
+    });
+    renderPage();
+    await screen.findAllByTestId('course-card');
+
+    expect(screen.getByText('Price dropped 50%')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /a saved course just got cheaper/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(notifyPriceDrop).toHaveBeenCalledWith({
+        courseId: 'c-1',
+        courseTitle: 'Tailoring Basics',
+        previousPrice: 40,
+        currentPrice: 20,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /dismiss price drop for tailoring basics/i }));
+    expect(screen.queryByText('Price dropped 50%')).not.toBeInTheDocument();
+    expect(useWishlistStore.getState().priceAlerts['c-1']).toEqual({ enabled: true, baselinePrice: 20 });
+  });
+
+  it('ignores drops for courses without an alert', async () => {
+    useWishlistStore.setState({
+      priceAlerts: { 'c-1': { enabled: false, baselinePrice: 40 } },
+    });
+    renderPage();
+    await screen.findAllByTestId('course-card');
+
+    expect(screen.queryByText(/price dropped/i)).not.toBeInTheDocument();
+    expect(notifyPriceDrop).not.toHaveBeenCalled();
   });
 });

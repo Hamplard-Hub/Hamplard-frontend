@@ -11,6 +11,7 @@ import { useCompareStore } from '@/lib/hooks/use-compare-store';
 import { useHoverPrefetch } from '@/lib/hooks/useHoverPrefetch';
 import { courseInstructorPath } from '@/lib/instructors';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { CourseEffort, DifficultyMeter, courseDifficulty, courseEffortLabel } from '@/components/courses/CourseEffortIndicators';
 import type { Course } from '@/types';
 
 type BadgeVariant = 'bestseller' | 'new' | 'hot';
@@ -63,6 +64,7 @@ export function CourseCard({
   const reviewCount  = course.reviewCount ?? 0;
   const hasDiscount  = course.originalPrice != null && course.originalPrice > course.price;
   const discountPct  = hasDiscount ? Math.round((1 - course.price / course.originalPrice!) * 100) : 0;
+  const hasEffortRow = courseEffortLabel(course) !== null || courseDifficulty(course) !== null;
 
   function handleMouseEnter() {
     setIsHovered(true);
@@ -245,6 +247,14 @@ export function CourseCard({
                   {course._count.enrollments.toLocaleString()}
                 </span>
               )}
+            </div>
+          )}
+
+          {/* Time commitment + difficulty meter (Issue #486) */}
+          {hasEffortRow && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-ink-500 mb-3">
+              <CourseEffort course={course} />
+              <DifficultyMeter course={course} />
             </div>
           )}
 
