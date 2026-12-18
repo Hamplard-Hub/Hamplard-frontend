@@ -23,7 +23,7 @@ import PrintableLessonGuide from '@/components/learn/PrintableLessonGuide';
 import { getModuleLockInfo } from '@/components/learn/LearnSidebar';
 import { Breadcrumb } from '@/components/ui/Breadcrumb';
 import { useOfflineDownloads } from '@/lib/hooks/use-offline-downloads';
-import { queueProgressUpdate } from '@/lib/offline';
+import { enqueueProgress } from '@/lib/offline/progress-queue';
 import type { Course, Enrollment, Lesson, QuizQuestion } from '@/types';
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -313,7 +313,7 @@ export default function LearnPage() {
       console.error(err);
       // Offline (or the API is unreachable): queue the completion so it is
       // delivered as soon as the connection returns.
-      queueProgressUpdate({
+      enqueueProgress({
         lessonId: activeLesson.id,
         enrollmentId: enrollment.id,
         completed: true,
@@ -1437,7 +1437,7 @@ const handleMarkComplete = async (lessonId: string) => {
     // Only queue requests that failed without receiving an HTTP response.
     if (isAxiosError(err) && !err.response) {
       try {
-        await queueProgressUpdate(lessonId);
+        await enqueueProgress(lessonId);
 
         setError(
           "Could not reach the server. Your progress has been saved offline and will sync when you're back online."
