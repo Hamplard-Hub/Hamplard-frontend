@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Clock, Trash2, Download, FileText, Plus, FileDown, ChevronDown } from 'lucide-react';
 import { formatDuration } from '@/lib/utils';
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
 import {
   downloadMarkdown,
   notesFilename,
@@ -68,6 +69,8 @@ export default function NotesPanel({
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useUnsavedChanges(Boolean(text));
 
   // Close the export menu on outside click / Escape
   useEffect(() => {
