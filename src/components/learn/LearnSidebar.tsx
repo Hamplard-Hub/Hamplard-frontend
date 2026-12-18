@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Check, Play, Clock, Search, X, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 import { useToast } from '@/lib/hooks/use-toast';
 import type { CourseModule, Lesson } from '@/types';
 
@@ -134,7 +135,17 @@ export function LearnSidebar({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
   const lessonButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  useMobileDrawerFocusTrap({
+    isOpen: isMobile && drawerOpen,
+    containerRef: drawerRef,
+    triggerRef: drawerTriggerRef,
+    onClose: closeDrawer,
+  });
 
   // Detect mobile viewport
   useEffect(() => {
@@ -210,9 +221,9 @@ export function LearnSidebar({
         return;
       }
       onSelectLesson?.(lessonId);
-      if (isMobile) setDrawerOpen(false);
+      if (isMobile) closeDrawer();
     },
-    [onSelectLesson, onLockedLessonClick, isMobile, toast],
+    [onSelectLesson, onLockedLessonClick, isMobile, toast, closeDrawer],
   );
 
   const handleLessonKeyDown = useCallback((event: React.KeyboardEvent<HTMLButtonElement>, lessonId: string) => {
@@ -247,7 +258,8 @@ export function LearnSidebar({
           <h2 className="text-sm font-semibold text-ink-900">Course Curriculum</h2>
           {isMobile && (
             <button
-              onClick={() => setDrawerOpen(false)}
+              type="button"
+              onClick={closeDrawer}
               className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-500 hover:bg-ink-100 hover:text-ink-700"
               aria-label="Close sidebar"
             >
@@ -431,10 +443,13 @@ export function LearnSidebar({
       <>
         {/* Toggle button */}
         <button
+          ref={drawerTriggerRef}
           type="button"
           onClick={() => setDrawerOpen(true)}
           className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-hamplard-primary px-4 py-2.5 text-sm font-medium text-white shadow-lg transition-transform hover:bg-hamplard-mid active:scale-95"
           aria-label="Open curriculum"
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen}
         >
           <Play className="h-4 w-4" />
           Curriculum
@@ -442,17 +457,24 @@ export function LearnSidebar({
 
         {/* Overlay */}
         {drawerOpen && (
-          <div
+          <button
+            type="button"
             className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm transition-opacity"
-            onClick={() => setDrawerOpen(false)}
+            onClick={closeDrawer}
+            tabIndex={-1}
+            aria-hidden="true"
           />
         )}
 
         {/* Drawer */}
         <div
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Course Curriculum"
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 rounded-t-2xl bg-white shadow-2xl transition-transform duration-300 ease-in-out',
-            drawerOpen ? 'translate-y-0' : 'translate-y-full',
+            drawerOpen ? 'translate-y-0' : 'invisible translate-y-full',
           )}
           style={{ maxHeight: '80vh' }}
         >
