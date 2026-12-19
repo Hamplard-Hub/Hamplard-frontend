@@ -6,6 +6,7 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { CourseOutcomes } from '@/components/courses/CourseOutcomes';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -100,6 +101,8 @@ export default async function CoursePage({ params }: Props) {
                   'A practical Hamplard course with verified lessons and certification.'}
               </p>
             </div>
+
+            <CourseOutcomes outcomes={course.outcomes} skills={course.skills} />
 
             <div className="flex items-center gap-2 border-b border-ink-200 pt-2">
               <span className="border-b-2 border-saffron-500 pb-2 px-3 text-sm font-semibold text-ink-900">

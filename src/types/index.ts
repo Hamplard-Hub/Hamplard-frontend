@@ -178,6 +178,22 @@ export interface CourseModule {
   releaseDate?: string | null;
 }
 
+// ── Course outcomes & skills (Issue #485) ──────────────────────────────────
+
+/**
+ * A concrete thing the learner finishes during a practical course,
+ * e.g. "Sew a fitted dress".
+ */
+export interface CourseOutcome {
+  id: string;
+  /** Outcome headline, phrased as a finished project ("Sew a fitted dress"). */
+  title: string;
+  /** Short supporting sentence explaining the project. */
+  description?: string | null;
+  /** Photo of the finished project. Null renders a neutral placeholder tile. */
+  imageUrl?: string | null;
+}
+
 export interface Course {
   id: string;
   instructorAddress: string;
@@ -213,6 +229,10 @@ export interface Course {
   reviewCount?: number;
   originalPrice?: number;
   badge?: "bestseller" | "new" | "hot";
+  /** Finished projects the learner walks away with — powers the outcomes grid. */
+  outcomes?: CourseOutcome[];
+  /** Skills the course builds — powers the skills checklist. */
+  skills?: string[];
 }
 
 export interface LessonProgress {
