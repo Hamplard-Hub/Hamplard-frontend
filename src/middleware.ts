@@ -27,6 +27,11 @@ const PROTECTED_PREFIXES = [
   '/settings',
 ];
 
+/** Routes that require an INSTRUCTOR or ADMIN role. */
+const INSTRUCTOR_PREFIX = '/dashboard/instructor';
+
+const INSTRUCTOR_ROLES = new Set(['INSTRUCTOR', 'ADMIN']);
+
 /** Returns true when the path is public (exact match or sub-route). */
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
@@ -41,6 +46,32 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+/** Returns true when the path is inside the instructor dashboard. */
+function isInstructorPath(pathname: string): boolean {
+  return (
+    pathname === INSTRUCTOR_PREFIX ||
+    pathname.startsWith(INSTRUCTOR_PREFIX + '/')
+  );
+}
+
+/** Reads the `role` claim from a JWT access token, or null if unavailable. */
+function getTokenRole(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length < 2) return null;
+
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      '=',
+    );
+    const payload = JSON.parse(atob(padded)) as { role?: unknown };
+    return typeof payload.role === 'string' ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -53,6 +84,15 @@ export function middleware(request: NextRequest) {
     const url = new URL('/login', request.url);
     url.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(url);
+  }
+
+  if (isInstructorPath(pathname)) {
+    const role = token ? getTokenRole(token) : null;
+    if (!role || !INSTRUCTOR_ROLES.has(role)) {
+      const url = new URL('/teach', request.url);
+      url.searchParams.set('toast', 'instructor-only');
+      return NextResponse.redirect(url);
+    }
   }
 
   return NextResponse.next();
