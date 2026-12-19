@@ -69,7 +69,10 @@ export function ConfirmationStep({ receipt }: ConfirmationStepProps) {
             showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
           )}
         >
-          We&apos;ve charged <strong className="text-hamplard-primary">{centsToDisplay(receipt.totalCents)}</strong>.
+          We&apos;ve charged{' '}
+          <strong className="text-hamplard-primary">
+            {centsToDisplay(receipt.totalCents)} USDC
+          </strong>{' '}
           You now have access to {receipt.items.length} course{receipt.items.length === 1 ? '' : 's'}.
         </p>
 

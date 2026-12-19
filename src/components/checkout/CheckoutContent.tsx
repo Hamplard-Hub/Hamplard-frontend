@@ -124,7 +124,7 @@ export function CheckoutContent() {
                   <li key={item.courseId} className="flex items-start justify-between gap-3">
                     <span className="text-sm text-ink-700">{item.course.title}</span>
                     <span className="shrink-0 text-sm font-medium text-ink-900">
-                      {centsToDisplay(priceInCents(item.course.price))}
+                      {centsToDisplay(priceInCents(item.course.price))} USDC
                     </span>
                   </li>
                 ))}
@@ -133,23 +133,25 @@ export function CheckoutContent() {
               <div className="mt-4 space-y-2 text-sm text-ink-600">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>{centsToDisplay(subtotalCents)}</span>
+                  <span>{centsToDisplay(subtotalCents)} USDC</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Platform fee (2.5%)</span>
-                  <span>{centsToDisplay(platformFeeCents)}</span>
+                  <span>{centsToDisplay(platformFeeCents)} USDC</span>
                 </div>
                 {promoCents > 0 && (
                   <div className="flex justify-between text-leaf-700">
                     <span>Discount</span>
-                    <span>-{centsToDisplay(promoCents)}</span>
+                    <span>-{centsToDisplay(promoCents)} USDC</span>
                   </div>
                 )}
               </div>
 
               <div className="mt-4 flex items-center justify-between border-t border-ink-200 pt-4">
                 <span className="text-base font-semibold text-ink-900">Total</span>
-                <span className="text-xl font-bold text-hamplard-primary">{centsToDisplay(totalCents)}</span>
+                <span className="text-xl font-bold text-hamplard-primary">
+                  {centsToDisplay(totalCents)} USDC
+                </span>
               </div>
             </div>
           </aside>

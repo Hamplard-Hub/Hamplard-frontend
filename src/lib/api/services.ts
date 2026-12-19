@@ -40,6 +40,7 @@ import type {
   Review,
   User,
 } from '@/types';
+import type { CurrencyRates } from '@/lib/utils';
 import {
   aggregateInstructor,
   aggregateInstructors,
@@ -54,6 +55,10 @@ const NOTIFICATIONS_STORAGE_KEY = 'hamplard_notifications';
 const PAYMENT_METHODS_STORAGE_KEY = 'hamplard_payment_methods';
 const SHOWCASE_STORAGE_KEY = 'hamplard_showcase_projects';
 const LIVE_SESSIONS_STORAGE_KEY = 'hamplard_live_sessions';
+const CURRENCY_RATES_TTL_MS = 60 * 60 * 1000;
+
+let cachedCurrencyRates: { rates: CurrencyRates; expiresAt: number } | null = null;
+let currencyRatesRequest: Promise<CurrencyRates> | null = null;
 
 const readStorage = <T>(key: string, fallback: T): T => {
   if (!isBrowser) return fallback;
@@ -1121,6 +1126,49 @@ export const paymentMethodsApi = {
         readSavedPaymentMethods().map((m) => ({ ...m, isDefault: m.id === paymentMethodId })),
       );
     }
+  },
+};
+
+export const currencyApi = {
+  getRates: async (): Promise<CurrencyRates> => {
+    if (cachedCurrencyRates && cachedCurrencyRates.expiresAt > Date.now()) {
+      return cachedCurrencyRates.rates;
+    }
+
+    if (!currencyRatesRequest) {
+      currencyRatesRequest = apiClient
+        .get<ApiResponse<{ rates: CurrencyRates }>>('/currency/rates', {
+          params: { base: 'USD' },
+        })
+        .then(({ data }) => {
+          const rates = data.data.rates;
+          const supportedCurrencies: (keyof CurrencyRates)[] = [
+            'USD',
+            'NGN',
+            'KES',
+            'GHS',
+            'ZAR',
+          ];
+          if (
+            supportedCurrencies.some(
+              (currency) => !Number.isFinite(rates[currency]) || rates[currency] <= 0,
+            )
+          ) {
+            throw new Error('Currency rates response is invalid.');
+          }
+
+          cachedCurrencyRates = {
+            rates,
+            expiresAt: Date.now() + CURRENCY_RATES_TTL_MS,
+          };
+          return rates;
+        })
+        .finally(() => {
+          currencyRatesRequest = null;
+        });
+    }
+
+    return currencyRatesRequest;
   },
 };
 
