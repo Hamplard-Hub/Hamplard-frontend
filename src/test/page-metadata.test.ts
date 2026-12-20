@@ -19,7 +19,7 @@ describe('page metadata', () => {
     const titles = pages.map(({ metadata }) => metadata.title);
 
     expect(
-      titles.every((title) => typeof title === "string" && title.length > 0),
+      titles.every((title) => typeof title === 'string' && title.length > 0),
     ).toBe(true);
     expect(new Set(titles).size).toBe(pages.length);
     expect(titles).not.toContain('Hamplard');
@@ -40,7 +40,7 @@ describe('page metadata', () => {
     expect(
       descriptions.every(
         (description) =>
-          typeof description === "string" && description.trim().length > 0,
+          typeof description === 'string' && description.trim().length > 0,
       ),
     ).toBe(true);
     expect(new Set(descriptions).size).toBe(pages.length);
