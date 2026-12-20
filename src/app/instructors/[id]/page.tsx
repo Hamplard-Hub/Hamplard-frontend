@@ -85,6 +85,7 @@ function InstructorHeader({ instructor }: { instructor: Awaited<ReturnType<typeo
               alt={`${instructor.name} avatar`}
               width={96}
               height={96}
+              sizes="96px"
               className="w-24 h-24 rounded-full object-cover ring-4 ring-white shadow-md"
             />
           ) : (
