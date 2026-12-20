@@ -1,11 +1,11 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
 const projectRoot = process.cwd();
-const sourceRoot = join(projectRoot, "src");
-const examplePath = join(projectRoot, ".env.example");
-const readmePath = join(projectRoot, "README.md");
+const sourceRoot = join(projectRoot, 'src');
+const examplePath = join(projectRoot, '.env.example');
+const readmePath = join(projectRoot, 'README.md');
 
 function getSourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -13,8 +13,8 @@ function getSourceFiles(directory: string): string[] {
 
     if (entry.isDirectory()) {
       if (
-        entry.name === "__tests__" ||
-        (directory === sourceRoot && entry.name === "test")
+        entry.name === '__tests__' ||
+        (directory === sourceRoot && entry.name === 'test')
       ) {
         return [];
       }
@@ -40,12 +40,12 @@ function getSourceEnvironmentVariables(): string[] {
     /process\.env(?:\.([A-Z][A-Z0-9_]*)|\[\s*(['"])([A-Z][A-Z0-9_]*)\2\s*\])/g;
 
   for (const filePath of getSourceFiles(sourceRoot)) {
-    const source = readFileSync(filePath, "utf8");
+    const source = readFileSync(filePath, 'utf8');
 
     for (const match of source.matchAll(accessPattern)) {
       const name = match[1] ?? match[3];
 
-      if (name && name !== "NODE_ENV") {
+      if (name && name !== 'NODE_ENV') {
         variables.add(name);
       }
     }
@@ -56,7 +56,7 @@ function getSourceEnvironmentVariables(): string[] {
 
 function getExampleEnvironmentVariables(): string[] {
   const variables = new Set(
-    readFileSync(examplePath, "utf8")
+    readFileSync(examplePath, 'utf8')
       .split(/\r?\n/)
       .flatMap((line) => {
         const match = line.match(/^([A-Z][A-Z0-9_]*)=/);
@@ -67,8 +67,8 @@ function getExampleEnvironmentVariables(): string[] {
   return [...variables].sort();
 }
 
-describe("environment variable documentation", () => {
-  it("keeps .env.example in sync with process.env references in src", () => {
+describe('environment variable documentation', () => {
+  it('keeps .env.example in sync with process.env references in src', () => {
     const sourceVariables = getSourceEnvironmentVariables();
     const exampleVariables = getExampleEnvironmentVariables();
     const missing = sourceVariables.filter(
@@ -80,19 +80,19 @@ describe("environment variable documentation", () => {
 
     expect(
       sourceVariables,
-      `Missing from .env.example: ${missing.join(", ") || "none"}\nUnused in .env.example: ${unused.join(", ") || "none"}`,
+      `Missing from .env.example: ${missing.join(', ') || 'none'}\nUnused in .env.example: ${unused.join(', ') || 'none'}`,
     ).toEqual(exampleVariables);
   });
 
-  it("documents every .env.example key in README.md", () => {
-    const readme = readFileSync(readmePath, "utf8");
+  it('documents every .env.example key in README.md', () => {
+    const readme = readFileSync(readmePath, 'utf8');
     const missing = getExampleEnvironmentVariables().filter(
       (name) => !readme.includes(name),
     );
 
     expect(
       missing,
-      `Missing from README.md: ${missing.join(", ") || "none"}`,
+      `Missing from README.md: ${missing.join(', ') || 'none'}`,
     ).toEqual([]);
   });
 });
