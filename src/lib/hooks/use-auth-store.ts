@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User } from '@/types';
 import { usersApi } from '@/lib/api/services';
+import { getStorageItem, removeStorageItem, setStorageItem } from '@/lib/utils/storage';
 
 interface AuthState {
   address:     string | null;
@@ -21,8 +22,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setAuth: (address, token, user, rememberMe = false) => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('hamplard_token', token);
-      localStorage.setItem('hamplard_address', address);
+      setStorageItem('hamplard_token', token);
+      setStorageItem('hamplard_address', address);
       const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
       document.cookie = `hamplard_token=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
     }
@@ -37,8 +38,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   deleteAccount: async (password) => {
     await usersApi.deleteAccount(password);
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
+      removeStorageItem('hamplard_token');
+      removeStorageItem('hamplard_address');
       document.cookie = 'hamplard_token=; path=/; max-age=0';
     }
     set({ address: null, token: null, user: null, isConnected: false });
@@ -46,8 +47,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
+      removeStorageItem('hamplard_token');
+      removeStorageItem('hamplard_address');
       document.cookie = 'hamplard_token=; path=/; max-age=0';
     }
     set({ address: null, token: null, user: null, isConnected: false });
@@ -56,8 +57,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   rehydrate: async () => {
     if (typeof window === 'undefined') return;
 
-    const token   = localStorage.getItem('hamplard_token');
-    const address = localStorage.getItem('hamplard_address');
+    const token   = getStorageItem('hamplard_token');
+    const address = getStorageItem('hamplard_address');
 
     if (!token || !address) return;
 
@@ -71,8 +72,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       // 401 means the token is expired — clear the session.
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 401) {
-        localStorage.removeItem('hamplard_token');
-        localStorage.removeItem('hamplard_address');
+        removeStorageItem('hamplard_token');
+        removeStorageItem('hamplard_address');
         document.cookie = 'hamplard_token=; path=/; max-age=0';
         set({ address: null, token: null, user: null, isConnected: false, isHydrating: false });
       } else {
