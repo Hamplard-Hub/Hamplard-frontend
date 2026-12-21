@@ -8,6 +8,7 @@ import type {
   Bundle,
   Category,
   Certificate,
+  CertificateVerifyResult,
   Conversation,
   Course,
   CourseModule,
@@ -628,8 +629,8 @@ export const certificatesApi = {
     return data.data;
   },
 
-  verify: async (id: string) => {
-    const { data } = await apiClient.get(`/certificates/verify/${id}`);
+  verify: async (id: string): Promise<CertificateVerifyResult> => {
+    const { data } = await apiClient.get<ApiResponse<CertificateVerifyResult>>(`/certificates/verify/${id}`);
     return data.data;
   },
 

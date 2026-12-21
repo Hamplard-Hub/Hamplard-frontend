@@ -3,6 +3,8 @@ import { twMerge } from 'tailwind-merge';
 import { format, formatDistanceToNow } from 'date-fns';
 import type { CourseStatus } from '@/types';
 
+export { getErrorMessage } from './error';
+
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
 
 export const shortAddress = (a: string, chars = 4) =>
