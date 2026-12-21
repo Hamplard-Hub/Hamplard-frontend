@@ -1,5 +1,7 @@
 # Hamplard — Frontend Repo
 
+[![CI](https://github.com/Hamplard-Hub/Hamplard-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/Hamplard-Hub/Hamplard-frontend/actions/workflows/ci.yml)
+
 > **Next.js 14 frontend for Africa's practical skills online learning platform**
 
 This is **Repo 3 of 3** in the Hamplard project:
@@ -9,6 +11,23 @@ This is **Repo 3 of 3** in the Hamplard project:
 | `hamplard-contract` | Soroban smart contract — course payments + certificates |
 | `hamplard-backend` | NestJS API — content, progress, users |
 | `hamplard-frontend` ← you are here | Next.js 14 — student and instructor portal |
+
+---
+
+## Continuous Integration
+
+Every pull request (and push to `main`) runs `.github/workflows/ci.yml`, which has four independent jobs:
+
+| Job | Command |
+|---|---|
+| Typecheck | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Unit tests | `npm test` (full Vitest suite) |
+| Build | `npm run build` (with placeholder `NEXT_PUBLIC_*` values, no secrets) |
+
+Run the same checks locally before pushing: `npm run typecheck && npm run lint && npm test && npm run build`.
+
+**Branch protection (repository admins):** in *Settings → Branches*, protect `main` and enable *Require a pull request before merging*, *Require status checks to pass before merging* (select **Typecheck**, **Lint**, **Unit tests**, **Build**), and *Require branches to be up to date before merging*.
 
 ---
 
