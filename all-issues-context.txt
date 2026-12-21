@@ -1,0 +1,2423 @@
+﻿import type { Metadata } from 'next';
+import { Suspense, useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { SlidersHorizontal } from 'lucide-react';
+import { SearchBar } from '@/components/search/SearchBar';
+import { FilterPanel } from '@/components/search/FilterPanel';
+import { FilterDrawer } from '@/components/search/FilterDrawer';
+import { ActiveFilterChips } from '@/components/search/ActiveFilterChips';
+import { EmptyResults } from '@/components/search/EmptyResults';
+import {
+  FilterSidebarSkeleton,
+  ResultsCountSkeleton,
+  ResultsGridSkeleton,
+} from '@/components/search/SearchResultsLoadingState';
+import { CourseCard } from '@/components/courses/CourseCard';
+import { Pagination } from '@/components/ui/Pagination';
+import { buildPaginatedMetadata } from '@/lib/seo';
+import {
+  useSearchStore,
+  durationToBucket,
+  DEFAULT_PRICE_RANGE,
+} from '@/lib/hooks/use-search-store';
+import type { Course } from '@/types';
+
+type PageProps = {
+  searchParams: { page?: string; q?: string };
+};
+
+/**
+ * Generate SEO metadata for the search page with pagination support.
+ * - Canonical URL always points to page 1 (no page parameter)
+ * - rel="prev" and rel="next" links for pagination SEO
+ * - All URLs are absolute including domain
+ */
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const pageParam = searchParams.page;
+  const currentPage = pageParam ? parseInt(pageParam, 10) : 1;
+  const query = searchParams.q || '';
+
+  // Estimate total pages for search results
+  const totalPages = 20;
+
+  const title = query ? `Search: ${query}` : 'Search Courses';
+  const description = query
+    ? `Search results for "${query}". Find courses across tailoring, baking, photography, and more.`
+    : 'Search for courses across all categories. Learn practical skills from expert instructors.';
+
+  return buildPaginatedMetadata({
+    title,
+    description,
+    basePath: '/search',
+    currentPage,
+    totalPages,
+  });
+}
+
+'use client';
+
+// Mock courses data â€” in production, fetch from API
+const MOCK_COURSES: Course[] = [
+  {
+    id: 'course-1',
+    instructorAddress: 'GAJU...',
+    title: 'Professional Tailoring Masterclass',
+    description: 'Learn professional tailoring techniques and create stunning garments',
+    category: 'Tailoring',
+    level: 'Intermediate',
+    language: 'English',
+    thumbnailUrl: null,
+    previewVideoUrl: null,
+    price: 4999,
+    platformFeePercent: 10,
+    status: 'ACTIVE',
+    totalLessons: 24,
+    totalDuration: 1440,
+    totalEnrollments: 156,
+    totalRevenue: 779844,
+    txHash: null,
+    approvedAt: '2024-01-15T10:00:00Z',
+    createdAt: '2024-01-10T08:00:00Z',
+    updatedAt: '2024-06-20T15:30:00Z',
+    instructor: {
+      name: 'Amara Okafor',
+      stellarAddress: 'GAJU...',
+      avatarUrl: null,
+    },
+    modules: [],
+    _count: { enrollments: 156 },
+    rating: 4.8,
+    reviewCount: 42,
+    badge: 'bestseller',
+  },
+  {
+    id: 'course-2',
+    instructorAddress: 'GBXY...',
+    title: 'Artisan Baking: From Basics to Pastries',
+    description: 'Master the art of baking with professional techniques',
+    category: 'Baking',
+    level: 'Beginner',
+    language: 'English',
+    thumbnailUrl: null,
+    previewVideoUrl: null,
+    price: 3499,
+    platformFeePercent: 10,
+    status: 'ACTIVE',
+    totalLessons: 18,
+    totalDuration: 1080,
+    totalEnrollments: 234,
+    totalRevenue: 818166,
+    txHash: null,
+    approvedAt: '2024-02-01T10:00:00Z',
+    createdAt: '2024-01-25T08:00:00Z',
+    updatedAt: '2024-06-18T12:00:00Z',
+    instructor: {
+      name: 'Chioma Adeyemi',
+      stellarAddress: 'GBXY...',
+      avatarUrl: null,
+    },
+    modules: [],
+    _count: { enrollments: 234 },
+    rating: 4.9,
+    reviewCount: 67,
+    badge: 'new',
+  },
+  {
+    id: 'course-3',
+    instructorAddress: 'GCZK...',
+    title: 'Professional Photography: Capturing Light',
+    description: 'Learn composition, lighting, and editing techniques',
+    category: 'Photography',
+    level: 'Intermediate',
+    language: 'English',
+    thumbnailUrl: null,
+    previewVideoUrl: null,
+    price: 5999,
+    platformFeePercent: 10,
+    status: 'ACTIVE',
+    totalLessons: 30,
+    totalDuration: 1800,
+    totalEnrollments: 89,
+    totalRevenue: 533911,
+    txHash: null,
+    approvedAt: '2024-03-05T10:00:00Z',
+    createdAt: '2024-02-28T08:00:00Z',
+    updatedAt: '2024-06-25T14:20:00Z',
+    instructor: {
+      name: 'Kwame Mensah',
+      stellarAddress: 'GCZK...',
+      avatarUrl: null,
+    },
+    modules: [],
+    _count: { enrollments: 89 },
+    rating: 4.7,
+    reviewCount: 31,
+  },
+  {
+    id: 'course-4',
+    instructorAddress: 'GDXM...',
+    title: 'Makeup Artistry: Bridal & Event Makeup',
+    description: 'Specialized makeup techniques for weddings and events',
+    category: 'Makeup Artistry',
+    level: 'Intermediate',
+    language: 'English',
+    thumbnailUrl: null,
+    previewVideoUrl: null,
+    price: 4499,
+    platformFeePercent: 10,
+    status: 'ACTIVE',
+    totalLessons: 20,
+    totalDuration: 1200,
+    totalEnrollments: 178,
+    totalRevenue: 801422,
+    txHash: null,
+    approvedAt: '2024-02-15T10:00:00Z',
+    createdAt: '2024-02-08T08:00:00Z',
+    updatedAt: '2024-06-22T11:45:00Z',
+    instructor: {
+      name: 'Zainab Hassan',
+      stellarAddress: 'GDXM...',
+      avatarUrl: null,
+    },
+    modules: [],
+    _count: { enrollments: 178 },
+    rating: 4.9,
+    reviewCount: 54,
+    badge: 'hot',
+  },
+  {
+    id: 'course-5',
+    instructorAddress: 'GEYN...',
+    title: 'Modern Hairstyling & Hair Care',
+    description: 'Contemporary hairstyles and professional hair care techniques',
+    category: 'Hairstyling',
+    level: 'Beginner',
+    language: 'English',
+    thumbnailUrl: null,
+    previewVideoUrl: null,
+    price: 3999,
+    platformFeePercent: 10,
+    status: 'ACTIVE',
+    totalLessons: 16,
+    totalDuration: 960,
+    totalEnrollments: 267,
+    totalRevenue: 1067733,
+    txHash: null,
+    approvedAt: '2024-01-20T10:00:00Z',
+    createdAt: '2024-01-12T08:00:00Z',
+    updatedAt: '2024-06-23T09:15:00Z',
+    instructor: {
+      name: 'Ola Williams',
+      stellarAddress: 'GEYN...',
+      avatarUrl: null,
+    },
+    modules: [],
+    _count: { enrollments: 267 },
+    rating: 4.8,
+    reviewCount: 75,
+  },
+];
+
+const CATEGORIES = Array.from(new Set(MOCK_COURSES.map((c) => c.category)));
+
+function SearchPageFallback() {
+  return (
+    <div className="min-h-screen bg-ink-50 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl animate-pulse space-y-6">
+        <div className="h-8 w-48 rounded bg-ink-100" />
+        <div className="h-12 w-full rounded-xl bg-ink-100" />
+        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="h-64 rounded-xl bg-ink-100" />
+          <div className="space-y-4">
+            <div className="h-10 w-40 rounded bg-ink-100" />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="h-56 rounded-xl bg-ink-100" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<SearchPageFallback />}>
+      <SearchPageContent />
+    </Suspense>
+  );
+}
+
+function SearchPageContent() {
+  const searchParams = useSearchParams();
+  const {
+    query,
+    setQuery,
+    sortBy,
+    selectedCategories,
+    toggleCategory,
+    selectedLevels,
+    selectedDurations,
+    priceRange,
+    minRating,
+    clearFilters,
+    activeFilterCount,
+  } = useSearchStore();
+
+  const filterCount = activeFilterCount();
+
+  const initialQuery = searchParams.get('q') || '';
+  const initialCategory = searchParams.get('category') || '';
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showFilters, setShowFilters] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Initialize search from URL params
+  useEffect(() => {
+    if (initialQuery) {
+      useSearchStore.setState({ query: initialQuery });
+    }
+    if (initialCategory && !selectedCategories.includes(initialCategory)) {
+      toggleCategory(initialCategory);
+    }
+  }, [initialQuery, initialCategory]);
+
+  useEffect(() => {
+    setIsLoading(true);
+
+    const timeoutId = window.setTimeout(() => {
+      setIsLoading(false);
+    }, 450);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy, currentPage]);
+
+  // Reset to the first page whenever the effective result set changes.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy]);
+
+  // Filter and sort courses
+  const filteredCourses = useMemo(() => {
+    // Copy so the in-place sort below never mutates the source array.
+    let results = [...MOCK_COURSES];
+
+    // Filter by search query
+    if (query) {
+      const queryLower = query.toLowerCase();
+      results = results.filter(
+        (course) =>
+          course.title.toLowerCase().includes(queryLower) ||
+          course.description?.toLowerCase().includes(queryLower) ||
+          course.instructor?.name?.toLowerCase().includes(queryLower),
+      );
+    }
+
+    // Filter by selected categories
+    if (selectedCategories.length > 0) {
+      results = results.filter((course) => selectedCategories.includes(course.category));
+    }
+
+    // Filter by level
+    if (selectedLevels.length > 0) {
+      results = results.filter((course) => selectedLevels.includes(course.level));
+    }
+
+    // Filter by duration bucket
+    if (selectedDurations.length > 0) {
+      results = results.filter((course) =>
+        selectedDurations.includes(durationToBucket(course.totalDuration)),
+      );
+    }
+
+    // Filter by price range
+    if (priceRange.min !== DEFAULT_PRICE_RANGE.min || priceRange.max !== DEFAULT_PRICE_RANGE.max) {
+      results = results.filter((course) => {
+        if (course.price < priceRange.min) return false;
+        if (priceRange.max !== null && course.price > priceRange.max) return false;
+        return true;
+      });
+    }
+
+    // Filter by minimum rating
+    if (minRating > 0) {
+      results = results.filter((course) => (course.rating || 0) >= minRating);
+    }
+
+    // Sort results
+    switch (sortBy) {
+      case 'rating':
+        results.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        break;
+      case 'popular':
+        results.sort(
+          (a, b) => (b._count?.enrollments || 0) - (a._count?.enrollments || 0),
+        );
+        break;
+      case 'price-low':
+        results.sort((a, b) => a.price - b.price);
+        break;
+      case 'price-high':
+        results.sort((a, b) => b.price - a.price);
+        break;
+      case 'newest':
+        results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        break;
+      case 'relevance':
+      default:
+        // Keep original order or implement scoring
+        break;
+    }
+
+    return results;
+  }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy]);
+
+  // Pagination
+  const itemsPerPage = 12;
+  const totalPages = Math.ceil(filteredCourses.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedCourses = filteredCourses.slice(startIndex, endIndex);
+
+  // Terms fed to the "Did you meanâ€¦" spelling suggestion.
+  const suggestionDictionary = useMemo(() => {
+    const terms = new Set<string>();
+    MOCK_COURSES.forEach((course) => {
+      terms.add(course.category);
+      if (course.instructor?.name) terms.add(course.instructor.name);
+    });
+    return Array.from(terms);
+  }, []);
+
+  const hasActiveFilters = filterCount > 0 || Boolean(query);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-ink-100">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-ink-900">Search Courses</h1>
+              <p className="text-sm text-ink-500 mt-1">
+                {isLoading ? <ResultsCountSkeleton /> : `${filteredCourses.length} course${filteredCourses.length !== 1 ? 's' : ''} found`}
+              </p>
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="mt-6">
+            <SearchBar courses={MOCK_COURSES} showSuggestions />
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
+          {/* Sidebar Filters (desktop) */}
+          <aside className="hidden lg:col-span-1 lg:block">
+            <div className="sticky top-4 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-ink-900">Filters</h2>
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearFilters}
+                    className="text-sm font-medium text-hamplard-mid hover:underline"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+              {isLoading ? (
+                <FilterSidebarSkeleton />
+              ) : (
+                <FilterPanel courses={MOCK_COURSES} />
+              )}
+            </div>
+          </aside>
+
+          {/* Mobile filter drawer */}
+          <FilterDrawer
+            open={showFilters}
+            onClose={() => setShowFilters(false)}
+            courses={MOCK_COURSES}
+            resultCount={filteredCourses.length}
+          />
+
+          {/* Main Content */}
+          <main className="lg:col-span-3">
+            {/* Mobile Filter Toggle */}
+            <div className="mb-6 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setShowFilters(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-hamplard-lilac px-4 py-2 text-sm font-medium text-hamplard-deep transition-colors hover:bg-saffron-100"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Show Filters
+                {filterCount > 0 && (
+                  <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-hamplard-primary px-1.5 text-xs font-semibold text-white">
+                    {filterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Active filter chips */}
+            {!isLoading && <ActiveFilterChips />}
+
+            {/* Results */}
+            {isLoading ? (
+              <ResultsGridSkeleton />
+            ) : paginatedCourses.length > 0 ? (
+              <>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-8">
+                  {paginatedCourses.map((course, index) => (
+                    <CourseCard
+                      key={course.id}
+                      course={course}
+                      priority={index < 3}
+                    />
+                  ))}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    className="py-8 border-t border-ink-100"
+                  />
+                )}
+              </>
+            ) : (
+              <EmptyResults
+                query={query}
+                suggestionDictionary={suggestionDictionary}
+                suggestedCategories={CATEGORIES}
+                hasActiveFilters={hasActiveFilters}
+                onSuggestionSelect={(term) => setQuery(term)}
+                onClearFilters={clearFilters}
+              />
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export type SortOption =
+  | 'relevance'
+  | 'rating'
+  | 'popular'
+  | 'newest'
+  | 'price-low'
+  | 'price-high';
+
+/** Duration buckets keyed off `course.totalDuration` (minutes). */
+export type DurationBucket = 'short' | 'medium' | 'long';
+
+export const DURATION_BUCKETS: { value: DurationBucket; label: string }[] = [
+  { value: 'short', label: 'Short (under 3h)' },
+  { value: 'medium', label: 'Medium (3â€“10h)' },
+  { value: 'long', label: 'Long (over 10h)' },
+];
+
+/** Maps a course's total minutes onto a duration bucket. */
+export function durationToBucket(totalMinutes: number): DurationBucket {
+  if (totalMinutes < 180) return 'short';
+  if (totalMinutes <= 600) return 'medium';
+  return 'long';
+}
+
+export interface PriceRange {
+  min: number;
+  /** `null` means "no upper bound". */
+  max: number | null;
+}
+
+export const DEFAULT_PRICE_RANGE: PriceRange = { min: 0, max: null };
+
+/** Maximum number of recent searches retained in history. */
+export const MAX_RECENT_SEARCHES = 5;
+
+/** A reusable snapshot of the query plus all active filters. */
+export interface SearchSnapshot {
+  query: string;
+  sortBy: SortOption;
+  selectedCategories: string[];
+  selectedLevels: string[];
+  selectedDurations: DurationBucket[];
+  priceRange: PriceRange;
+  minRating: number;
+}
+
+export interface RecentSearch extends SearchSnapshot {
+  /** Epoch millis of when the search was recorded. */
+  timestamp: number;
+}
+
+export interface SavedSearch extends SearchSnapshot {
+  id: string;
+  /** User-facing label, defaults to the query text. */
+  name: string;
+  timestamp: number;
+}
+
+interface SearchStore {
+  query: string;
+  setQuery: (query: string) => void;
+
+  sortBy: SortOption;
+  setSortBy: (sort: SortOption) => void;
+
+  selectedCategories: string[];
+  toggleCategory: (category: string) => void;
+
+  selectedLevels: string[];
+  toggleLevel: (level: string) => void;
+
+  selectedDurations: DurationBucket[];
+  toggleDuration: (bucket: DurationBucket) => void;
+
+  priceRange: PriceRange;
+  setPriceRange: (range: PriceRange) => void;
+
+  /** Minimum star rating (0 = any). */
+  minRating: number;
+  setMinRating: (rating: number) => void;
+
+  /** Count of active filters, excluding the free-text query and sort. */
+  activeFilterCount: () => number;
+
+  clearFilters: () => void;
+
+  /** Most recent searches, newest first (capped at MAX_RECENT_SEARCHES). */
+  recentSearches: RecentSearch[];
+  /** Records the current query/filters into recent history. */
+  addRecentSearch: (query?: string) => void;
+  /** Removes all recent search entries. */
+  clearHistory: () => void;
+  /** Alias for clearHistory */
+  clearRecentSearches: () => void;
+
+  /** User-saved searches for later reuse. */
+  savedSearches: SavedSearch[];
+  /** Saves the current query/filters for later reuse. */
+  saveSearch: (name?: string) => void;
+  /** Removes a saved search by id. */
+  removeSavedSearch: (id: string) => void;
+  /** Re-applies a stored query/filters snapshot to the active search. */
+  applySearch: (snapshot: SearchSnapshot) => void;
+}
+
+/** Captures the current query and filter state as a reusable snapshot. */
+function snapshot(state: SearchStore): SearchSnapshot {
+  return {
+    query: state.query,
+    sortBy: state.sortBy,
+    selectedCategories: state.selectedCategories,
+    selectedLevels: state.selectedLevels,
+    selectedDurations: state.selectedDurations,
+    priceRange: state.priceRange,
+    minRating: state.minRating,
+  };
+}
+
+/** True when a snapshot has no query text and no active filters. */
+function isEmptySnapshot(s: SearchSnapshot): boolean {
+  return (
+    s.query.trim() === '' &&
+    s.selectedCategories.length === 0 &&
+    s.selectedLevels.length === 0 &&
+    s.selectedDurations.length === 0 &&
+    s.minRating === 0 &&
+    s.priceRange.min === DEFAULT_PRICE_RANGE.min &&
+    s.priceRange.max === DEFAULT_PRICE_RANGE.max
+  );
+}
+
+export const useSearchStore = create<SearchStore>()(
+  persist(
+    (set, get) => ({
+      query: '',
+      setQuery: (query: string) => set({ query }),
+
+      sortBy: 'relevance',
+      setSortBy: (sortBy) => set({ sortBy }),
+
+      selectedCategories: [],
+      toggleCategory: (category: string) =>
+        set((state) => ({
+          selectedCategories: state.selectedCategories.includes(category)
+            ? state.selectedCategories.filter((c) => c !== category)
+            : [...state.selectedCategories, category],
+        })),
+
+      selectedLevels: [],
+      toggleLevel: (level: string) =>
+        set((state) => ({
+          selectedLevels: state.selectedLevels.includes(level)
+            ? state.selectedLevels.filter((l) => l !== level)
+            : [...state.selectedLevels, level],
+        })),
+
+      selectedDurations: [],
+      toggleDuration: (bucket: DurationBucket) =>
+        set((state) => ({
+          selectedDurations: state.selectedDurations.includes(bucket)
+            ? state.selectedDurations.filter((d) => d !== bucket)
+            : [...state.selectedDurations, bucket],
+        })),
+
+      priceRange: DEFAULT_PRICE_RANGE,
+      setPriceRange: (priceRange) => set({ priceRange }),
+
+      minRating: 0,
+      setMinRating: (minRating) => set({ minRating }),
+
+      activeFilterCount: () => {
+        const s = get();
+        const priceActive =
+          s.priceRange.min !== DEFAULT_PRICE_RANGE.min ||
+          s.priceRange.max !== DEFAULT_PRICE_RANGE.max;
+        return (
+          s.selectedCategories.length +
+          s.selectedLevels.length +
+          s.selectedDurations.length +
+          (s.minRating > 0 ? 1 : 0) +
+          (priceActive ? 1 : 0)
+        );
+      },
+
+      clearFilters: () =>
+        set({
+          query: '',
+          sortBy: 'relevance',
+          selectedCategories: [],
+          selectedLevels: [],
+          selectedDurations: [],
+          priceRange: DEFAULT_PRICE_RANGE,
+          minRating: 0,
+        }),
+
+      recentSearches: [],
+      addRecentSearch: (queryOverride?: string) => {
+        const current = snapshot(get());
+        if (queryOverride) {
+          current.query = queryOverride;
+        }
+        if (isEmptySnapshot(current)) return;
+        set((state) => {
+          const deduped = state.recentSearches.filter(
+            (r) =>
+              r.query !== current.query ||
+              r.minRating !== current.minRating ||
+              r.selectedCategories.join(',') !==
+                current.selectedCategories.join(',') ||
+              r.selectedLevels.join(',') !== current.selectedLevels.join(',') ||
+              r.selectedDurations.join(',') !==
+                current.selectedDurations.join(','),
+          );
+          return {
+            recentSearches: [
+              { ...current, timestamp: Date.now() },
+              ...deduped,
+            ].slice(0, MAX_RECENT_SEARCHES),
+          };
+        });
+      },
+      clearHistory: () => set({ recentSearches: [] }),
+      clearRecentSearches: () => set({ recentSearches: [] }),
+
+      savedSearches: [],
+      saveSearch: (name?: string) => {
+        const current = snapshot(get());
+        if (isEmptySnapshot(current)) return;
+        set((state) => ({
+          savedSearches: [
+            {
+              ...current,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              name: name?.trim() || current.query.trim() || 'Saved search',
+              timestamp: Date.now(),
+            },
+            ...state.savedSearches,
+          ],
+        }));
+      },
+      removeSavedSearch: (id: string) =>
+        set((state) => ({
+          savedSearches: state.savedSearches.filter((s) => s.id !== id),
+        })),
+      applySearch: (snap: SearchSnapshot) =>
+        set({
+          query: snap.query,
+          sortBy: snap.sortBy,
+          selectedCategories: snap.selectedCategories,
+          selectedLevels: snap.selectedLevels,
+          selectedDurations: snap.selectedDurations,
+          priceRange: snap.priceRange,
+          minRating: snap.minRating,
+        }),
+    }),
+    {
+      name: 'search-store',
+      partialize: (state) => ({
+        recentSearches: state.recentSearches,
+        savedSearches: state.savedSearches,
+      }),
+    },
+  ),
+);
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { useState } from 'react';
+
+// â”€â”€â”€ Newsletter form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+type NewsletterStatus = 'idle' | 'loading' | 'success' | 'error';
+
+function NewsletterForm() {
+  const [email, setEmail] = useState('');
+  const [validationError, setValidationError] = useState('');
+  const [status, setStatus] = useState<NewsletterStatus>('idle');
+  const [serverError, setServerError] = useState('');
+
+  const validate = (value: string) => {
+    if (!value.trim()) return 'Email address is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Please enter a valid email address.';
+    return '';
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const error = validate(email);
+    if (error) {
+      setValidationError(error);
+      return;
+    }
+    setValidationError('');
+    setStatus('loading');
+    try {
+      // Replace with real API call when available
+      await new Promise<void>((resolve, reject) =>
+        setTimeout(() => (Math.random() > 0.15 ? resolve() : reject(new Error('Server error'))), 900),
+      );
+      setStatus('success');
+    } catch {
+      setStatus('error');
+      setServerError('Something went wrong. Please try again shortly.');
+    }
+  };
+
+  if (status === 'success') {
+    return (
+      <p className="text-sm font-medium text-[#7F77DD]" role="status">
+        You&apos;re in! Thanks for subscribing â€” great things are heading your way.
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-1">
+        <label htmlFor="footer-newsletter-email" className="sr-only">
+          Email address
+        </label>
+        <input
+          id="footer-newsletter-email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (validationError) setValidationError(validate(e.target.value));
+            if (status === 'error') setStatus('idle');
+          }}
+          aria-describedby={validationError ? 'nl-email-error' : serverError ? 'nl-server-error' : undefined}
+          aria-invalid={!!(validationError || status === 'error')}
+          disabled={status === 'loading'}
+          className="w-64 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder-slate-400 focus:border-[#7F77DD] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7F77DD] disabled:opacity-60"
+        />
+        {validationError && (
+          <p id="nl-email-error" role="alert" className="text-xs text-rose-400">
+            {validationError}
+          </p>
+        )}
+        {status === 'error' && !validationError && (
+          <p id="nl-server-error" role="alert" className="text-xs text-rose-400">
+            {serverError}
+          </p>
+        )}
+      </div>
+      <button
+        type="submit"
+        disabled={status === 'loading'}
+        className="inline-flex items-center justify-center rounded-lg bg-[#7F77DD] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6B63C9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7F77DD] disabled:opacity-60"
+      >
+        {status === 'loading' ? 'Subscribingâ€¦' : 'Subscribe'}
+      </button>
+    </form>
+  );
+}
+
+// â”€â”€â”€ Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+const FOOTER_COLUMNS = [
+  {
+    title: 'About Hamplard',
+    links: [
+      { label: 'Our story', href: '/about' },
+      { label: 'Teach on Hamplard', href: '/teach' },
+      { label: 'Team plans', href: '/teams' },
+      { label: 'Careers', href: '/#careers' },
+      { label: 'Partner with us', href: '/#partners' },
+    ],
+  },
+  {
+    title: 'Courses',
+    links: [
+      { label: 'All courses', href: '/dashboard/courses' },
+      { label: 'Free courses', href: '/courses/free' },
+      { label: 'Tailoring', href: '/dashboard/courses?category=tailoring' },
+      { label: 'Makeup Artistry', href: '/dashboard/courses?category=makeup' },
+      { label: 'Baking', href: '/dashboard/courses?category=baking' },
+      { label: 'Photography', href: '/dashboard/courses?category=photography' },
+    ],
+  },
+  {
+    title: 'Support',
+    links: [
+      { label: 'Help center', href: '/help' },
+      { label: 'Verify certificate', href: '/verify' },
+      { label: 'Contact us', href: '/contact' },
+      { label: 'Community', href: '/#community' },
+      { label: 'FAQs', href: '/#faqs' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Terms of service', href: '/terms' },
+      { label: 'Privacy policy', href: '/privacy' },
+      { label: 'Cookie policy', href: '/privacy#cookies' },
+      { label: 'Refund policy', href: '/terms' },
+      { label: 'Sitemap', href: '/sitemap.xml' },
+      { label: 'Accessibility', href: '/#accessibility' },
+    ],
+  },
+] as const;
+
+const SOCIAL_LINKS = [
+  {
+    label: 'LinkedIn',
+    href: 'https://linkedin.com/company/hamplard',
+    // LinkedIn logo path
+    icon: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  },
+  {
+    label: 'X (Twitter)',
+    href: 'https://x.com/hamplard',
+    // X / Twitter logo
+    icon: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+  },
+  {
+    label: 'YouTube',
+    href: 'https://youtube.com/@hamplard',
+    // YouTube logo path
+    icon: 'M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29.94 29.94 0 0 0 1 12a29.94 29.94 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29.94 29.94 0 0 0 23 12a29.94 29.94 0 0 0-.46-5.58zM9.75 15.02V8.98L15.5 12l-5.75 3.02z',
+  },
+  {
+    label: 'Instagram',
+    href: 'https://instagram.com/hamplard',
+    // Instagram logo path
+    icon: 'M17 2H7a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h10a5 5 0 0 0 5-5V7a5 5 0 0 0-5-5Zm-5 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm5.5-9.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
+  },
+] as const;
+
+// â”€â”€â”€ Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export function Footer() {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <footer className="bg-[#26215C] text-white" aria-label="Site footer">
+      <div className="mx-auto max-w-7xl px-6 py-14 sm:px-8 lg:px-10">
+
+        {/* â”€â”€ Brand + Social column (always visible, above columns on mobile) â”€â”€ */}
+        <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between lg:hidden">
+          <div className="space-y-1">
+            <p className="font-display text-xl font-semibold tracking-tight text-white">
+              Hamplard
+            </p>
+            <p className="max-w-xs text-sm leading-relaxed text-slate-300">
+              Empowering ambitious learners across Africa with practical online courses.
+            </p>
+          </div>
+          <SocialRow />
+        </div>
+
+        {/* â”€â”€ Desktop 4-column grid â”€â”€ */}
+        <div className="hidden lg:grid lg:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-10">
+          {/* Brand column */}
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className="font-display text-xl font-semibold tracking-tight text-white">
+                Hamplard
+              </p>
+              <p className="text-sm leading-7 text-slate-300">
+                Hamplard empowers ambitious learners across Africa with practical online courses
+                in tailoring, makeup, baking, and photography.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                Follow us
+              </p>
+              <SocialRow />
+            </div>
+          </div>
+
+          {/* Link columns */}
+          {FOOTER_COLUMNS.map((col) => (
+            <div key={col.title} className="space-y-4">
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                {col.title}
+              </h2>
+              <ul className="space-y-3">
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-slate-300 transition-colors hover:text-white"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* â”€â”€ Mobile accordion â”€â”€ */}
+        <div className="space-y-0 divide-y divide-white/10 lg:hidden">
+          {FOOTER_COLUMNS.map((col, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <div key={col.title}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`footer-section-${index}`}
+                  className="flex w-full items-center justify-between gap-4 py-4 text-left"
+                  onClick={() => setOpenIndex(isOpen ? null : index)}
+                >
+                  <span className="text-sm font-semibold text-white">{col.title}</span>
+                  <span
+                    className="text-lg leading-none text-slate-400 transition-transform duration-300"
+                    aria-hidden="true"
+                    style={{ transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)' }}
+                  >
+                    +
+                  </span>
+                </button>
+                <div
+                  id={`footer-section-${index}`}
+                  className="overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out"
+                  style={{
+                    maxHeight: isOpen ? '16rem' : '0',
+                    opacity: isOpen ? 1 : 0,
+                  }}
+                >
+                  <ul className="space-y-3 pb-5">
+                    {col.links.map((link) => (
+                      <li key={link.label}>
+                        <Link
+                          href={link.href}
+                          className="text-sm text-slate-300 transition-colors hover:text-white"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* â”€â”€ Newsletter â”€â”€ */}
+        <div className="mt-12 rounded-xl border border-white/10 bg-white/5 px-6 py-8 sm:px-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+            Stay in the loop
+          </p>
+          <h2 className="mt-2 text-lg font-semibold text-white">
+            Get course drops and career tips in your inbox
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">No spam, unsubscribe any time.</p>
+          <div className="mt-4">
+            <NewsletterForm />
+          </div>
+        </div>
+
+        {/* â”€â”€ Bottom bar â”€â”€ */}
+        <div className="mt-8 border-t border-white/10 pt-8 sm:flex sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-400">
+            Â© {currentYear} Hamplard. All rights reserved.
+          </p>
+          {/* Social row visible on mobile bottom bar */}
+          <div className="mt-6 sm:mt-0 lg:hidden">
+            <SocialRow />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// â”€â”€â”€ Social icon row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function SocialRow() {
+  return (
+    <div className="flex items-center gap-3" role="list" aria-label="Social media links">
+      {SOCIAL_LINKS.map((social) => (
+        <a
+          key={social.label}
+          href={social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Follow Hamplard on ${social.label}`}
+          role="listitem"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition hover:border-[#7F77DD] hover:bg-[#7F77DD]/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7F77DD]"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4 fill-current"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d={social.icon} />
+          </svg>
+        </a>
+      ))}
+    </div>
+  );
+}
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { createPaymentMethod, wallet } = vi.hoisted(() => {
+  /** Stand-in for Stripe's PaymentRequest: records handlers so tests can fire them. */
+  const handlers: Record<string, (event?: unknown) => unknown> = {};
+  const request = {
+    canMakePayment: vi.fn(),
+    update: vi.fn(),
+    on: vi.fn((type: string, handler: (event?: unknown) => unknown) => {
+      handlers[type] = handler;
+      return request;
+    }),
+    off: vi.fn((type: string) => {
+      delete handlers[type];
+      return request;
+    }),
+  };
+  const createPaymentMethod = vi.fn();
+  return {
+    createPaymentMethod,
+    wallet: {
+      handlers,
+      request,
+      paymentRequest: vi.fn(() => request),
+      // useStripe returns the same instance on every render, like the real hook.
+      stripe: { createPaymentMethod, paymentRequest: vi.fn() },
+    },
+  };
+});
+
+/**
+ * Stripe renders its fields in cross-origin iframes, which jsdom cannot host.
+ * Stand them in with plain inputs that emit the same change-event shape, so the
+ * form's own logic â€” brand detection, inline errors, submit states â€” is what is
+ * under test.
+ */
+vi.mock('@stripe/react-stripe-js', () => {
+  const brandOf = (value: string) => {
+    if (value.startsWith('4')) return 'visa';
+    if (value.startsWith('5')) return 'mastercard';
+    if (value.startsWith('3')) return 'amex';
+    return 'unknown';
+  };
+
+  const stripeInput =
+    (testId: string, withBrand: boolean) =>
+    ({ onChange }: { onChange?: (event: unknown) => void }) =>
+      React.createElement('input', {
+        'data-testid': testId,
+        onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+          const value = event.target.value;
+          onChange?.({
+            complete: value.startsWith('complete'),
+            error: value.startsWith('error:') ? { message: value.slice(6) } : undefined,
+            ...(withBrand ? { brand: brandOf(value.replace('complete', '')) } : {}),
+          });
+        },
+      });
+
+  return {
+    CardNumberElement: stripeInput('card-number', true),
+    CardExpiryElement: stripeInput('card-expiry', false),
+    CardCvcElement: stripeInput('card-cvc', false),
+    Elements: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    PaymentRequestButtonElement: ({
+      onClick,
+    }: {
+      onClick?: (event: { preventDefault: () => void }) => void;
+    }) =>
+      React.createElement(
+        'button',
+        { type: 'button', onClick: () => onClick?.({ preventDefault: () => {} }) },
+        'Wallet pay',
+      ),
+    useStripe: () => wallet.stripe,
+    useElements: () => ({ getElement: () => ({}) }),
+  };
+});
+
+vi.mock('@/lib/stripe/client', () => ({
+  isStripeConfigured: () => true,
+  getStripe: async () => null,
+}));
+
+import { PaymentForm, type PaymentFormProps } from '@/components/checkout/PaymentForm';
+
+const PAYMENT_METHOD = { id: 'pm_test_123', card: { last4: '4242' } };
+
+const renderForm = (props: Partial<PaymentFormProps> = {}) =>
+  render(React.createElement(PaymentForm, { amount: 49.99, ...props }));
+
+/** Fills every required field with valid values. */
+const fillForm = () => {
+  fireEvent.change(screen.getByLabelText(/cardholder name/i), {
+    target: { value: 'Ada Tester' },
+  });
+  fireEvent.change(screen.getByTestId('card-number'), {
+    target: { value: 'complete4242424242424242' },
+  });
+  fireEvent.change(screen.getByTestId('card-expiry'), { target: { value: 'complete' } });
+  fireEvent.change(screen.getByTestId('card-cvc'), { target: { value: 'complete' } });
+  fireEvent.change(screen.getByLabelText(/street address/i), {
+    target: { value: '12 Awolowo Road' },
+  });
+  fireEvent.change(screen.getByLabelText(/^city$/i), { target: { value: 'Lagos' } });
+  fireEvent.change(screen.getByLabelText(/postal code/i), { target: { value: '100001' } });
+};
+
+const submit = () => fireEvent.click(screen.getByRole('button', { name: /pay \$/i }));
+
+describe('PaymentForm', () => {
+  beforeEach(() => {
+    createPaymentMethod.mockReset();
+    createPaymentMethod.mockResolvedValue({ paymentMethod: PAYMENT_METHOD });
+    wallet.stripe.paymentRequest.mockReset();
+    wallet.stripe.paymentRequest.mockImplementation(wallet.paymentRequest);
+    wallet.request.canMakePayment.mockReset();
+    // Most browsers have no wallet set up.
+    wallet.request.canMakePayment.mockResolvedValue(null);
+  });
+
+  it('renders the card fields, PayPal alternative and secure payment badge', () => {
+    renderForm({ amount: 129.49 });
+
+    expect(screen.getByTestId('card-number')).toBeInTheDocument();
+    expect(screen.getByTestId('card-expiry')).toBeInTheDocument();
+    expect(screen.getByTestId('card-cvc')).toBeInTheDocument();
+    expect(screen.getByLabelText(/cardholder name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/street address/i)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /paypal/i })).toBeInTheDocument();
+    expect(screen.getByText(/secured by stripe/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pay \$129\.49/i })).toBeInTheDocument();
+  });
+
+  it('updates the card brand icon as the number is entered', () => {
+    renderForm();
+
+    expect(screen.getByText(/detecting/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('card-number'), { target: { value: '4242' } });
+    expect(screen.getByRole('img', { name: 'Visa' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('card-number'), { target: { value: '5555' } });
+    expect(screen.getByRole('img', { name: 'Mastercard' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Visa' })).not.toBeInTheDocument();
+  });
+
+  it('shows validation errors from Stripe inline against the field', () => {
+    renderForm();
+
+    fireEvent.change(screen.getByTestId('card-number'), {
+      target: { value: 'error:Your card number is invalid.' },
+    });
+
+    expect(screen.getByText('Your card number is invalid.')).toBeInTheDocument();
+  });
+
+  it('blocks submission and flags incomplete fields', async () => {
+    renderForm();
+
+    submit();
+
+    expect(await screen.findByText(/enter the name printed on your card/i)).toBeInTheDocument();
+    expect(screen.getByText(/enter your full card number/i)).toBeInTheDocument();
+    expect(createPaymentMethod).not.toHaveBeenCalled();
+  });
+
+  it('shows a processing spinner while the payment is in flight', async () => {
+    let release!: () => void;
+    const onConfirmPayment = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
+
+    renderForm({ onConfirmPayment });
+    fillForm();
+    submit();
+
+    expect(await screen.findByText(/processing payment/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /processing payment/i })).toBeDisabled();
+
+    release();
+    await waitFor(() => expect(screen.getByText(/payment successful/i)).toBeInTheDocument());
+  });
+
+  it('turns a declined card into a user-friendly message', async () => {
+    const onConfirmPayment = vi
+      .fn()
+      .mockRejectedValue({ code: 'card_declined', decline_code: 'insufficient_funds' });
+
+    renderForm({ onConfirmPayment });
+    fillForm();
+    submit();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/payment not completed/i);
+    expect(alert).toHaveTextContent(/enough funds/i);
+    // Never the raw decline code.
+    expect(alert).not.toHaveTextContent(/insufficient_funds/);
+  });
+
+  it('reports card errors raised while tokenising', async () => {
+    createPaymentMethod.mockResolvedValue({ error: { code: 'expired_card', type: 'card_error' } });
+
+    renderForm();
+    fillForm();
+    submit();
+
+    expect(await screen.findByText(/this card has expired/i)).toBeInTheDocument();
+  });
+
+  it('passes the billing details Stripe needs when tokenising', async () => {
+    renderForm({ onConfirmPayment: vi.fn().mockResolvedValue(undefined) });
+    fillForm();
+    submit();
+
+    await waitFor(() => expect(createPaymentMethod).toHaveBeenCalled());
+    expect(createPaymentMethod.mock.calls[0][0]).toMatchObject({
+      type: 'card',
+      billing_details: {
+        name: 'Ada Tester',
+        address: { line1: '12 Awolowo Road', city: 'Lagos', postal_code: '100001', country: 'NG' },
+      },
+    });
+  });
+
+  it('offers PayPal as an alternative to the card form', () => {
+    const onPayPalSelected = vi.fn();
+    renderForm({ onPayPalSelected });
+
+    fireEvent.click(screen.getByRole('radio', { name: /paypal/i }));
+
+    expect(screen.queryByTestId('card-number')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /continue to paypal/i }));
+    expect(onPayPalSelected).toHaveBeenCalled();
+  });
+
+  describe('Apple Pay / Google Pay', () => {
+    const WALLET_METHOD = { id: 'pm_wallet_123', card: { last4: '4242' } };
+
+    /** Fires Stripe's `paymentmethod` event the way the wallet sheet would. */
+    const payWithWallet = async () => {
+      const complete = vi.fn();
+      await act(async () => {
+        await wallet.handlers.paymentmethod?.({ paymentMethod: WALLET_METHOD, complete });
+      });
+      return complete;
+    };
+
+    it('keeps the card form as the only option when no wallet is available', async () => {
+      renderForm();
+
+      await waitFor(() => expect(wallet.request.canMakePayment).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: /wallet pay/i })).not.toBeInTheDocument();
+      expect(screen.getByTestId('card-number')).toBeInTheDocument();
+    });
+
+    it('does not offer Link-only support as a wallet', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: false, googlePay: false, link: true });
+      renderForm();
+
+      await waitFor(() => expect(wallet.request.canMakePayment).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: /wallet pay/i })).not.toBeInTheDocument();
+    });
+
+    it('renders the wallet button above the card form with the order total and currency', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: true, googlePay: false });
+      renderForm({ amount: 129.49 });
+
+      expect(await screen.findByRole('button', { name: /wallet pay/i })).toBeInTheDocument();
+      expect(screen.getByText(/or pay with card/i)).toBeInTheDocument();
+      expect(screen.getByTestId('card-number')).toBeInTheDocument();
+      expect(wallet.stripe.paymentRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          currency: 'usd',
+          total: expect.objectContaining({ amount: 12949 }),
+          disableWallets: ['link', 'browserCard'],
+        }),
+      );
+    });
+
+    it('shows a spinner while the sheet is open and completes checkout on success', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: false, googlePay: true });
+      const onConfirmPayment = vi.fn().mockResolvedValue(undefined);
+      const onSuccess = vi.fn();
+      renderForm({ onConfirmPayment, onSuccess });
+
+      fireEvent.click(await screen.findByRole('button', { name: /wallet pay/i }));
+      expect(screen.getByText(/waiting for google pay/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/cardholder name/i)).toBeDisabled();
+
+      const complete = await payWithWallet();
+
+      expect(onConfirmPayment).toHaveBeenCalledWith(WALLET_METHOD);
+      expect(complete).toHaveBeenCalledWith('success');
+      expect(onSuccess).toHaveBeenCalledWith(WALLET_METHOD);
+      expect(screen.getByText(/payment successful/i)).toBeInTheDocument();
+      expect(createPaymentMethod).not.toHaveBeenCalled();
+    });
+
+    it('surfaces wallet failures in the same error UI as card payments', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: true });
+      const onConfirmPayment = vi
+        .fn()
+        .mockRejectedValue({ code: 'card_declined', decline_code: 'insufficient_funds' });
+      const onSuccess = vi.fn();
+      renderForm({ onConfirmPayment, onSuccess });
+
+      fireEvent.click(await screen.findByRole('button', { name: /wallet pay/i }));
+      const complete = await payWithWallet();
+
+      expect(complete).toHaveBeenCalledWith('fail');
+      expect(onSuccess).not.toHaveBeenCalled();
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/payment not completed/i);
+      expect(alert).toHaveTextContent(/enough funds/i);
+      expect(screen.queryByText(/waiting for apple pay/i)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/cardholder name/i)).toBeEnabled();
+    });
+
+    it('clears the spinner when the learner cancels the sheet', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: true });
+      renderForm();
+
+      fireEvent.click(await screen.findByRole('button', { name: /wallet pay/i }));
+      expect(screen.getByText(/waiting for apple pay/i)).toBeInTheDocument();
+
+      act(() => {
+        wallet.handlers.cancel?.();
+      });
+
+      expect(screen.queryByText(/waiting for apple pay/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /pay \$/i })).toBeEnabled();
+    });
+
+    it('keeps the wallet total in sync when the order amount changes', async () => {
+      wallet.request.canMakePayment.mockResolvedValue({ applePay: true });
+      const { rerender } = renderForm({ amount: 10 });
+      await screen.findByRole('button', { name: /wallet pay/i });
+
+      rerender(React.createElement(PaymentForm, { amount: 25.5 }));
+
+      await waitFor(() =>
+        expect(wallet.request.update).toHaveBeenLastCalledWith({
+          total: expect.objectContaining({ amount: 2550 }),
+        }),
+      );
+    });
+  });
+});
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assignmentsApi } from '@/lib/api/services';
+import InstructorAssignmentsPage from './page';
+
+vi.mock('@/lib/api/services', () => ({
+  assignmentsApi: {
+    getPending: vi.fn(),
+    review: vi.fn(),
+  },
+}));
+
+vi.mock('next/image', () => ({
+  default: ({ unoptimized: _unoptimized, ...props }: React.ImgHTMLAttributes<HTMLImageElement> & { unoptimized?: boolean }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img {...props} alt={props.alt ?? ''} />
+  ),
+}));
+
+const submissions = [
+  {
+    id: 'submission-new',
+    status: 'SUBMITTED',
+    submittedAt: '2026-05-12T10:00:00.000Z',
+    submissionUrl: 'https://cdn.test/new.jpg',
+    student: { id: 'student-new', name: 'Jordan New' },
+    assignment: {
+      rubric: ['Technique'],
+      lesson: { title: 'Advanced practice', course: { id: 'course-b', title: 'Advanced Sewing' } },
+    },
+  },
+  {
+    id: 'submission-old',
+    status: 'SUBMITTED',
+    submittedAt: '2026-05-10T10:00:00.000Z',
+    submissionUrl: 'https://cdn.test/old.jpg',
+    student: { id: 'student-old', name: 'Alex Old' },
+    assignment: {
+      rubric: ['Stitch quality'],
+      lesson: { title: 'First seam', course: { id: 'course-a', title: 'Sewing Basics' } },
+    },
+  },
+];
+
+describe('InstructorAssignmentsPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(assignmentsApi.getPending).mockResolvedValue(submissions);
+    vi.mocked(assignmentsApi.review).mockResolvedValue({});
+  });
+
+  it('sorts oldest first, filters the queue, and updates status after review', async () => {
+    render(<InstructorAssignmentsPage />);
+
+    const oldestRow = await screen.findByRole('button', { name: /Alex Old/ });
+    const newerRow = screen.getByRole('button', { name: /Jordan New/ });
+    expect(oldestRow.compareDocumentPosition(newerRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Course' }), { target: { value: 'course-b' } });
+    expect(screen.queryByRole('button', { name: /Alex Old/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Jordan New/ })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Course' }), { target: { value: 'all' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'REJECTED' } });
+    expect(screen.getByText('No submissions match these filters')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'all' } });
+    fireEvent.click(screen.getByRole('button', { name: /Alex Old/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Score Stitch quality' }), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => expect(assignmentsApi.review).toHaveBeenCalledWith(
+      'submission-old',
+      true,
+      'Rubric scores:\n- Stitch quality: 4/5',
+    ));
+    const updatedRow = screen.getByRole('button', { name: /Alex Old/ });
+    expect(within(updatedRow).getByText('Approved')).toBeInTheDocument();
+  });
+});
+import { useToastContext } from '@/components/ui/ToastProvider';
+
+export function useToast() {
+  return useToastContext();
+}
+'use client';
+
+import React, { useEffect, useState, useMemo } from 'react';
+import Link from 'next/link';
+import { Award, Trophy, Sparkles, Filter, ChevronRight, CheckCircle2, Lock } from 'lucide-react';
+import { achievementsApi } from '@/lib/api/services';
+import type { Achievement } from '@/types';
+import { BadgeCard } from '@/components/dashboard/BadgeCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { useToast } from '@/lib/hooks/use-toast';
+
+type FilterTab = 'all' | 'earned' | 'locked';
+type CategoryFilter = 'all' | 'learning' | 'streak' | 'certificates' | 'community';
+
+export default function AchievementsPage() {
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const toast = useToast();
+
+  const loadAchievements = async () => {
+    try {
+      const data = await achievementsApi.getAll();
+      setAchievements(data);
+    } catch {
+      // Fallback
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAchievements();
+
+    // Listen for new badge awards
+    const handleEarned = (e: Event) => {
+      const customEvent = e as CustomEvent<Achievement>;
+      if (customEvent.detail) {
+        toast.success({
+          title: 'ðŸŽ‰ Achievement Unlocked!',
+          description: `You've earned the "${customEvent.detail.title}" badge!`,
+        });
+        loadAchievements();
+      }
+    };
+
+    window.addEventListener('hamplard:achievement-earned', handleEarned);
+    return () => window.removeEventListener('hamplard:achievement-earned', handleEarned);
+  }, []);
+
+  const earnedCount = achievements.filter((a) => a.earned).length;
+  const totalCount = achievements.length || 1;
+  const progressPercent = Math.round((earnedCount / totalCount) * 100);
+
+  const filteredBadges = useMemo(() => {
+    return achievements.filter((badge) => {
+      if (activeTab === 'earned' && !badge.earned) return false;
+      if (activeTab === 'locked' && badge.earned) return false;
+      if (categoryFilter !== 'all' && badge.category !== categoryFilter) return false;
+      return true;
+    });
+  }, [achievements, activeTab, categoryFilter]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      {/* Breadcrumbs */}
+      <nav className="flex items-center gap-2 text-xs text-ink-500 mb-6" aria-label="Breadcrumbs">
+        <Link href="/dashboard" className="hover:text-ink-900 transition-colors">
+          Dashboard
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
+        <span className="font-medium text-ink-900">Achievements & Badges</span>
+      </nav>
+
+      {/* Header Banner */}
+      <div className="card p-6 sm:p-8 mb-8 bg-gradient-to-br from-white via-saffron-50/40 to-amber-50/30 border-ink-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-saffron-100/80 text-saffron-800 text-xs font-semibold mb-3">
+            <Sparkles className="w-3.5 h-3.5" />
+            Milestones & Rewards
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink-900">
+            Achievements & Badges
+          </h1>
+          <p className="text-sm text-ink-600 mt-2 max-w-xl leading-relaxed">
+            Track your milestones as you advance your vocational skills. Earn distinct badges for
+            learning streaks, completed assignments, and verifiable certificates.
+          </p>
+        </div>
+
+        {/* Progress Summary Card */}
+        <div className="shrink-0 bg-white/90 p-5 rounded-2xl border border-ink-100 shadow-xs min-w-[240px]">
+          <div className="flex items-center justify-between text-xs text-ink-600 mb-1.5 font-medium">
+            <span className="flex items-center gap-1.5">
+              <Trophy className="w-4 h-4 text-saffron-500" />
+              Badge Progress
+            </span>
+            <span className="font-bold text-ink-900">
+              {earnedCount} / {totalCount}
+            </span>
+          </div>
+
+          {/* Progress bar */}
+          <div className="w-full h-2.5 bg-ink-100 rounded-full overflow-hidden my-2">
+            <div
+              className="h-full bg-gradient-to-r from-saffron-500 to-amber-500 rounded-full transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          <p className="text-[11px] text-ink-400 text-right">{progressPercent}% unlocked</p>
+        </div>
+      </div>
+
+      {/* Filters and Tabs */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-ink-100">
+        {/* Status Tabs */}
+        <div className="flex items-center gap-1 bg-ink-100/70 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('all')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              activeTab === 'all'
+                ? 'bg-white text-ink-900 shadow-xs'
+                : 'text-ink-600 hover:text-ink-900'
+            }`}
+          >
+            All Badges ({achievements.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('earned')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+              activeTab === 'earned'
+                ? 'bg-white text-leaf-700 shadow-xs'
+                : 'text-ink-600 hover:text-ink-900'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Earned ({earnedCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('locked')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+              activeTab === 'locked'
+                ? 'bg-white text-ink-900 shadow-xs'
+                : 'text-ink-600 hover:text-ink-900'
+            }`}
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Locked ({totalCount - earnedCount})
+          </button>
+        </div>
+
+        {/* Category Filter */}
+        <div className="flex items-center gap-2">
+          <Filter className="w-3.5 h-3.5 text-ink-400" />
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
+            className="input text-xs py-1.5 pr-8"
+            aria-label="Filter badges by category"
+          >
+            <option value="all">All Categories</option>
+            <option value="learning">Course & Lessons</option>
+            <option value="streak">Streaks & Consistency</option>
+            <option value="certificates">Certificates</option>
+            <option value="community">Community & Crafts</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Badges Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="card p-5 animate-pulse">
+              <div className="w-16 h-16 bg-ink-200 rounded-2xl mx-auto my-3" />
+              <div className="h-4 bg-ink-200 rounded w-24 mx-auto mb-2" />
+              <div className="h-3 bg-ink-100 rounded w-36 mx-auto" />
+            </div>
+          ))}
+        </div>
+      ) : filteredBadges.length === 0 ? (
+        <div className="my-6">
+          <EmptyState
+            icon={<Award className="w-6 h-6" />}
+            title="No badges found"
+            description="Try adjusting your status or category filters above."
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          {filteredBadges.map((badge) => (
+            <BadgeCard key={badge.id} badge={badge} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+'use client';
+import Image from 'next/image';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare } from 'lucide-react';
+import { coursesApi } from '@/lib/api/services';
+import { apiClient } from '@/lib/api/client';
+import { useToastContext } from '@/components/ui/ToastProvider';
+import { cn } from '@/lib/utils';
+import type { ApiResponse, Course, QnaQuestion, QnaReply } from '@/types';
+
+// â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function Avatar({ name, url }: { name: string; url: string | null }) {
+  if (url) return <Image src={url} alt={name} width={32} height={32} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />;
+  const initials = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  return (
+    <span className="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold flex-shrink-0">
+      {initials}
+    </span>
+  );
+}
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+// â”€â”€ answer form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function AnswerForm({
+  questionId,
+  courseId,
+  onAnswered,
+}: {
+  questionId: string;
+  courseId: string;
+  onAnswered: (reply: QnaReply) => void;
+}) {
+  const toast = useToastContext();
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setSaving(true);
+    try {
+      const { data } = await apiClient.post<ApiResponse<QnaReply>>(
+        `/courses/${courseId}/qa/${questionId}/replies`,
+        { text: text.trim() },
+      );
+      onAnswered(data.data);
+      setText('');
+      toast.success({ title: 'Answer posted' });
+    } catch {
+      toast.error({ title: 'Failed to post answer', description: 'Please try again.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-4 space-y-2">
+      <textarea
+        ref={ref}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        placeholder="Write your answerâ€¦"
+        className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+        aria-label="Answer text"
+      />
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving || !text.trim()}
+          className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+        >
+          <CheckCircle2 className="w-4 h-4" aria-hidden />
+          {saving ? 'Postingâ€¦' : 'Post answer'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// â”€â”€ question card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function QuestionCard({
+  question,
+  courseTitle,
+  courseId,
+  onAnswered,
+}: {
+  question: QnaQuestion;
+  courseTitle: string;
+  courseId: string;
+  onAnswered: (questionId: string, reply: QnaReply) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [replies, setReplies] = useState<QnaReply[]>(question.replies);
+
+  const instructorReplied = replies.some((r) => r.isInstructor);
+
+  const handleAnswered = (reply: QnaReply) => {
+    setReplies((prev) => [...prev, reply]);
+    onAnswered(question.id, reply);
+  };
+
+  return (
+    <article
+      className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4"
+      aria-label={`Question: ${question.title}`}
+    >
+      <div className="flex items-start gap-3">
+        <Avatar name={question.authorName} url={question.authorAvatarUrl} />
+
+        <div className="flex-1 min-w-0">
+          {/* meta */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
+              {courseTitle}
+            </span>
+            <time className="text-xs text-gray-400" dateTime={question.createdAt}>
+              {timeAgo(question.createdAt)}
+            </time>
+            {instructorReplied && (
+              <span className="flex items-center gap-0.5 text-xs text-green-600 dark:text-green-400 font-medium">
+                <CheckCircle2 className="w-3 h-3" aria-hidden /> Answered
+              </span>
+            )}
+          </div>
+
+          {/* title + expand */}
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            className="mt-1 text-left w-full"
+            aria-expanded={expanded}
+          >
+            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1">
+              {question.title}
+              {expanded
+                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" aria-hidden />
+                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-gray-400" aria-hidden />}
+            </p>
+          </button>
+
+          {expanded && (
+            <div className="mt-2 space-y-3">
+              <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{question.body}</p>
+
+              {/* existing replies */}
+              {replies.length > 0 && (
+                <div className="space-y-2 ml-4 pl-4 border-l-2 border-gray-100 dark:border-gray-700">
+                  {replies.map((reply) => (
+                    <div key={reply.id} className="space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                          {reply.authorName}
+                        </span>
+                        {reply.isInstructor && (
+                          <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">
+                            Instructor
+                          </span>
+                        )}
+                        <time className="text-xs text-gray-400" dateTime={reply.createdAt}>
+                          {timeAgo(reply.createdAt)}
+                        </time>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{reply.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* answer form */}
+              {!instructorReplied && (
+                <AnswerForm
+                  questionId={question.id}
+                  courseId={courseId}
+                  onAnswered={handleAnswered}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// â”€â”€ page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+type FilterOption = 'all' | 'unanswered';
+
+interface QnaItem {
+  question: QnaQuestion;
+  courseId: string;
+  courseTitle: string;
+}
+
+export default function InstructorQAPage() {
+  const toast = useToastContext();
+  const [items, setItems] = useState<QnaItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<FilterOption>('unanswered');
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const { data: courses } = await coursesApi.list({ limit: 100 });
+        const allItems: QnaItem[] = [];
+
+        await Promise.allSettled(
+          courses.map(async (course) => {
+            try {
+              const { data } = await apiClient.get<ApiResponse<QnaQuestion[]>>(
+                `/courses/${course.id}/qa`,
+              );
+              for (const q of data.data) {
+                allItems.push({ question: q, courseId: course.id, courseTitle: course.title });
+              }
+            } catch {
+              // skip courses we can't fetch
+            }
+          }),
+        );
+
+        // newest first
+        allItems.sort(
+          (a, b) => new Date(b.question.createdAt).getTime() - new Date(a.question.createdAt).getTime(),
+        );
+        setItems(allItems);
+      } catch {
+        toast.error({ title: 'Failed to load Q&A' });
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  const filteredItems = useMemo(() => {
+    if (filter === 'unanswered') {
+      return items.filter((item) => !item.question.replies.some((r) => r.isInstructor));
+    }
+    return items;
+  }, [items, filter]);
+
+  const unansweredCount = useMemo(
+    () => items.filter((item) => !item.question.replies.some((r) => r.isInstructor)).length,
+    [items],
+  );
+
+  const handleAnswered = (questionId: string, reply: QnaReply) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.question.id === questionId
+          ? { ...item, question: { ...item.question, replies: [...item.question.replies, reply] } }
+          : item,
+      ),
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+          Q&A Inbox
+          {unansweredCount > 0 && (
+            <span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary text-white text-xs font-bold w-5 h-5">
+              {unansweredCount > 99 ? '99+' : unansweredCount}
+            </span>
+          )}
+        </h1>
+
+        <div className="flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 p-0.5">
+          {(['unanswered', 'all'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setFilter(option)}
+              className={cn(
+                'px-3 py-1.5 text-sm rounded-md font-medium transition-colors capitalize',
+                filter === option
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300',
+              )}
+              aria-pressed={filter === option}
+            >
+              {option === 'unanswered' ? 'Unanswered' : 'All questions'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center h-48">
+          <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" aria-label="Loadingâ€¦" />
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="text-center py-16 space-y-2">
+          <MessageSquare className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto" aria-hidden />
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {filter === 'unanswered' ? 'All questions have been answered.' : 'No questions yet.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredItems.map(({ question, courseId, courseTitle }) => (
+            <QuestionCard
+              key={question.id}
+              question={question}
+              courseTitle={courseTitle}
+              courseId={courseId}
+              onAnswered={handleAnswered}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+'use client';
+import Image from 'next/image';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Flag, MessageSquare, Pencil, Star, Trash2 } from 'lucide-react';
+import { coursesApi } from '@/lib/api/services';
+import { apiClient } from '@/lib/api/client';
+import { useToastContext } from '@/components/ui/ToastProvider';
+import { cn } from '@/lib/utils';
+import type { ApiResponse, Course, Review } from '@/types';
+
+// â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function StarRow({ rating }: { rating: number }) {
+  return (
+    <span className="flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Star
+          key={i}
+          className={cn('w-3.5 h-3.5', i < rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-gray-600')}
+          aria-hidden
+        />
+      ))}
+    </span>
+  );
+}
+
+function Avatar({ name, url }: { name: string; url: string | null }) {
+  if (url) return <Image src={url} alt={name} width={32} height={32} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />;
+  const initials = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  return (
+    <span className="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold flex-shrink-0">
+      {initials}
+    </span>
+  );
+}
+
+// â”€â”€ inline reply form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function ReplyForm({
+  reviewId,
+  initial,
+  onSaved,
+  onCancel,
+}: {
+  reviewId: string;
+  initial?: string;
+  onSaved: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const toast = useToastContext();
+  const [text, setText] = useState(initial ?? '');
+  const [saving, setSaving] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+
+  const handleSave = async () => {
+    if (!text.trim()) return;
+    setSaving(true);
+    try {
+      await apiClient.post<ApiResponse<unknown>>(`/courses/reviews/${reviewId}/reply`, { text: text.trim() });
+      onSaved(text.trim());
+      toast.success({ title: 'Reply saved' });
+    } catch {
+      toast.error({ title: 'Failed to save reply', description: 'Please try again.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 space-y-2">
+      <textarea
+        ref={ref}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        placeholder="Write your replyâ€¦"
+        className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+        aria-label="Reply text"
+      />
+      <div className="flex items-center gap-2 justify-end">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 px-3 py-1.5"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving || !text.trim()}
+          className="text-sm font-medium text-white bg-primary hover:bg-primary/90 disabled:opacity-50 rounded-lg px-4 py-1.5"
+        >
+          {saving ? 'Savingâ€¦' : initial ? 'Update reply' : 'Post reply'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// â”€â”€ review card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function ReviewCard({ review, onFlagToggle }: { review: Review; onFlagToggle: (id: string) => void }) {
+  const [replyText, setReplyText] = useState(review.instructorReply?.text ?? '');
+  const [editing, setEditing] = useState(false);
+  const [flagged, setFlagged] = useState(false);
+
+  const hasReply = !!replyText;
+
+  const handleSaved = (text: string) => {
+    setReplyText(text);
+    setEditing(false);
+  };
+
+  const handleDeleteReply = async () => {
+    try {
+      await apiClient.delete(`/courses/reviews/${review.id}/reply`);
+      setReplyText('');
+    } catch {
+      // silently ignore â€” optimistic UI would need a toast here in production
+    }
+  };
+
+  const handleFlag = () => {
+    setFlagged((f) => !f);
+    onFlagToggle(review.id);
+  };
+
+  return (
+    <article
+      className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-3"
+      aria-label={`Review by ${review.authorName}`}
+    >
+      {/* reviewer */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <Avatar name={review.authorName} url={review.authorAvatarUrl} />
+          <div>
+            <p className="text-sm font-medium text-gray-800 dark:text-gray-100">{review.authorName}</p>
+            <div className="flex items-center gap-2 mt-0.5">
+              <StarRow rating={review.rating} />
+              <time className="text-xs text-gray-400" dateTime={review.createdAt}>
+                {new Date(review.createdAt).toLocaleDateString()}
+              </time>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleFlag}
+          aria-label={flagged ? 'Unflag this review' : 'Flag this review as abusive'}
+          title={flagged ? 'Flagged' : 'Flag as abusive'}
+          className={cn(
+            'p-1.5 rounded-lg transition-colors',
+            flagged
+              ? 'text-red-500 bg-red-50 dark:bg-red-900/20'
+              : 'text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
+          )}
+        >
+          <Flag className="w-4 h-4" aria-hidden />
+        </button>
+      </div>
+
+      <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{review.text}</p>
+
+      {/* instructor reply */}
+      {hasReply && !editing ? (
+        <div className="ml-4 pl-4 border-l-2 border-primary/30 space-y-1">
+          <p className="text-xs font-semibold text-primary">Your reply</p>
+          <p className="text-sm text-gray-700 dark:text-gray-300">{replyText}</p>
+          <div className="flex items-center gap-3 mt-1">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="flex items-center gap-1 text-xs text-gray-500 hover:text-primary"
+            >
+              <Pencil className="w-3 h-3" aria-hidden /> Edit
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteReply}
+              className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-500"
+            >
+              <Trash2 className="w-3 h-3" aria-hidden /> Delete
+            </button>
+          </div>
+        </div>
+      ) : !editing ? (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 font-medium"
+        >
+          <MessageSquare className="w-3.5 h-3.5" aria-hidden />
+          Reply to this review
+        </button>
+      ) : null}
+
+      {editing && (
+        <ReplyForm
+          reviewId={review.id}
+          initial={replyText || undefined}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(false)}
+        />
+      )}
+    </article>
+  );
+}
+
+// â”€â”€ page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+type RatingFilter = 'all' | '1' | '2' | '3' | '4' | '5';
+
+export default function InstructorReviewsPage() {
+  const toast = useToastContext();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
+  const [flaggedIds, setFlaggedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const { data: courseData } = await coursesApi.list({ limit: 100 });
+        setCourses(courseData);
+        if (courseData.length > 0) {
+          setSelectedCourseId(courseData[0].id);
+        }
+      } catch {
+        toast.error({ title: 'Failed to load courses' });
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedCourseId) return;
+    setLoading(true);
+    apiClient
+      .get<ApiResponse<Review[]>>(`/courses/${selectedCourseId}/reviews`)
+      .then(({ data }) => setReviews(data.data))
+      .catch(() => toast.error({ title: 'Failed to load reviews' }))
+      .finally(() => setLoading(false));
+  }, [selectedCourseId]);
+
+  const filteredReviews = useMemo(() => {
+    return reviews.filter((r) => ratingFilter === 'all' || r.rating === Number(ratingFilter));
+  }, [reviews, ratingFilter]);
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return null;
+    const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+    return (sum / reviews.length).toFixed(1);
+  }, [reviews]);
+
+  const toggleFlag = (id: string) => {
+    setFlaggedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Reviews</h1>
+
+      {/* controls */}
+      <div className="flex flex-wrap gap-3">
+        <select
+          value={selectedCourseId}
+          onChange={(e) => setSelectedCourseId(e.target.value)}
+          className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          aria-label="Select course"
+        >
+          {courses.map((c) => (
+            <option key={c.id} value={c.id}>{c.title}</option>
+          ))}
+        </select>
+
+        <select
+          value={ratingFilter}
+          onChange={(e) => setRatingFilter(e.target.value as RatingFilter)}
+          className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          aria-label="Filter by rating"
+        >
+          <option value="all">All ratings</option>
+          {[5, 4, 3, 2, 1].map((n) => (
+            <option key={n} value={String(n)}>{n} star{n !== 1 ? 's' : ''}</option>
+          ))}
+        </select>
+
+        {avgRating && (
+          <div className="flex items-center gap-1.5 ml-auto text-sm text-gray-600 dark:text-gray-400">
+            <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden />
+            <span className="font-semibold text-gray-800 dark:text-gray-100">{avgRating}</span>
+            <span>({reviews.length} review{reviews.length !== 1 ? 's' : ''})</span>
+          </div>
+        )}
+      </div>
+
+      {/* list */}
+      {loading ? (
+        <div className="flex items-center justify-center h-48">
+          <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" aria-label="Loadingâ€¦" />
+        </div>
+      ) : filteredReviews.length === 0 ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-12">
+          No reviews {ratingFilter !== 'all' ? `with ${ratingFilter} stars ` : ''}yet.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {filteredReviews.map((review) => (
+            <ReviewCard key={review.id} review={review} onFlagToggle={toggleFlag} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

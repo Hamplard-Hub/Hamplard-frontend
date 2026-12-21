@@ -1,10 +1,10 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-// ─── Newsletter form ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Newsletter form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type NewsletterStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -44,7 +44,7 @@ function NewsletterForm() {
   if (status === 'success') {
     return (
       <p className="text-sm font-medium text-[#7F77DD]" role="status">
-        You&apos;re in! Thanks for subscribing — great things are heading your way.
+        You&apos;re in! Thanks for subscribing â€” great things are heading your way.
       </p>
     );
   }
@@ -87,13 +87,13 @@ function NewsletterForm() {
         disabled={status === 'loading'}
         className="inline-flex items-center justify-center rounded-lg bg-[#7F77DD] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6B63C9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7F77DD] disabled:opacity-60"
       >
-        {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+        {status === 'loading' ? 'Subscribingâ€¦' : 'Subscribe'}
       </button>
     </form>
   );
 }
 
-// ─── Data ────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const FOOTER_COLUMNS = [
   {
@@ -167,7 +167,7 @@ const SOCIAL_LINKS = [
   },
 ] as const;
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export function Footer() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -178,7 +178,7 @@ export function Footer() {
     <footer className="bg-[#26215C] text-white" aria-label="Site footer">
       <div className="mx-auto max-w-7xl px-6 py-14 sm:px-8 lg:px-10">
 
-        {/* ── Brand + Social column (always visible, above columns on mobile) ── */}
+        {/* â”€â”€ Brand + Social column (always visible, above columns on mobile) â”€â”€ */}
         <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between lg:hidden">
           <div className="space-y-1">
             <p className="font-display text-xl font-semibold tracking-tight text-white">
@@ -191,7 +191,7 @@ export function Footer() {
           <SocialRow />
         </div>
 
-        {/* ── Desktop 4-column grid ── */}
+        {/* â”€â”€ Desktop 4-column grid â”€â”€ */}
         <div className="hidden lg:grid lg:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-10">
           {/* Brand column */}
           <div className="space-y-6">
@@ -234,7 +234,7 @@ export function Footer() {
           ))}
         </div>
 
-        {/* ── Mobile accordion ── */}
+        {/* â”€â”€ Mobile accordion â”€â”€ */}
         <div className="space-y-0 divide-y divide-white/10 lg:hidden">
           {FOOTER_COLUMNS.map((col, index) => {
             const isOpen = openIndex === index;
@@ -282,7 +282,7 @@ export function Footer() {
           })}
         </div>
 
-        {/* ── Newsletter ── */}
+        {/* â”€â”€ Newsletter â”€â”€ */}
         <div className="mt-12 rounded-xl border border-white/10 bg-white/5 px-6 py-8 sm:px-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
             Stay in the loop
@@ -296,10 +296,10 @@ export function Footer() {
           </div>
         </div>
 
-        {/* ── Bottom bar ── */}
+        {/* â”€â”€ Bottom bar â”€â”€ */}
         <div className="mt-8 border-t border-white/10 pt-8 sm:flex sm:items-center sm:justify-between">
           <p className="text-sm text-slate-400">
-            © {currentYear} Hamplard. All rights reserved.
+            Â© {currentYear} Hamplard. All rights reserved.
           </p>
           {/* Social row visible on mobile bottom bar */}
           <div className="mt-6 sm:mt-0 lg:hidden">
@@ -311,11 +311,11 @@ export function Footer() {
   );
 }
 
-// ─── Social icon row ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Social icon row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function SocialRow() {
   return (
-    <div className="flex items-center gap-3" role="list" aria-label="Social media links">
+    <div className="flex items-center gap-3" aria-label="Social media links">
       {SOCIAL_LINKS.map((social) => (
         <a
           key={social.label}
@@ -323,7 +323,6 @@ function SocialRow() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Follow Hamplard on ${social.label}`}
-          role="listitem"
           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition hover:border-[#7F77DD] hover:bg-[#7F77DD]/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7F77DD]"
         >
           <svg
