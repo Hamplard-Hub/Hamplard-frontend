@@ -1,10 +1,15 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { expect, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import 'vitest-axe/extend-expect';
 import * as matchers from 'vitest-axe/matchers';
+import { server } from './msw/server';
 
 expect.extend(matchers);
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
 
 if (!window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {

@@ -1,13 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { getApiUrl } from '@/lib/api/config';
+import { mockUser } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
 import LoginPage from './page';
-import { authApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+
+const apiUrl = getApiUrl().replace(/\/+$/, '');
 
 const mockPush = vi.fn();
 const mockGetSearchParam = vi.fn();
+let submittedCredentials: { email: string; password: string } | undefined;
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -22,20 +27,12 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/lib/api/services', () => ({
-  authApi: {
-    loginWithEmail: vi.fn(),
-  },
-}));
-
 describe('LoginPage integration', () => {
-  const loginWithEmailMock = vi.mocked(authApi.loginWithEmail);
-
   beforeEach(() => {
     mockPush.mockReset();
     mockGetSearchParam.mockReset();
     mockGetSearchParam.mockReturnValue(null);
-    loginWithEmailMock.mockReset();
+    submittedCredentials = undefined;
     useAuthStore.getState().logout();
     localStorage.clear();
   });
@@ -74,11 +71,22 @@ describe('LoginPage integration', () => {
   });
 
   it('submits valid credentials and redirects to the dashboard', async () => {
+    server.use(
+      http.post(`${apiUrl}/auth/email/login`, async ({ request }) => {
+        submittedCredentials = (await request.json()) as {
+          email: string;
+          password: string;
+        };
+        return HttpResponse.json({
+          success: true,
+          data: {
+            accessToken: 'token-123',
+            user: { ...mockUser, email: 'student@example.com' },
+          },
+        });
+      }),
+    );
     const user = userEvent.setup();
-    loginWithEmailMock.mockResolvedValue({
-      accessToken: 'token-123',
-      user: { id: 'user-1', email: 'student@example.com' },
-    } as any);
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email/i), 'student@example.com');
@@ -86,12 +94,11 @@ describe('LoginPage integration', () => {
     await user.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
-      expect(loginWithEmailMock).toHaveBeenCalledWith({
+      expect(submittedCredentials).toEqual({
         email: 'student@example.com',
         password: 'password123',
       });
     });
-
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/dashboard');
     });
@@ -101,10 +108,6 @@ describe('LoginPage integration', () => {
   it('redirects to /dashboard when callbackUrl is an external URL', async () => {
     const user = userEvent.setup();
     mockGetSearchParam.mockReturnValue('https://evil.example');
-    loginWithEmailMock.mockResolvedValue({
-      accessToken: 'token-123',
-      user: { id: 'user-1', email: 'student@example.com' },
-    } as any);
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email/i), 'student@example.com');
@@ -120,10 +123,6 @@ describe('LoginPage integration', () => {
   it('redirects to the requested same-origin path when callbackUrl is valid', async () => {
     const user = userEvent.setup();
     mockGetSearchParam.mockReturnValue('/dashboard/courses/123');
-    loginWithEmailMock.mockResolvedValue({
-      accessToken: 'token-123',
-      user: { id: 'user-1', email: 'student@example.com' },
-    } as any);
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email/i), 'student@example.com');
@@ -136,21 +135,12 @@ describe('LoginPage integration', () => {
   });
 
   it('shows an inline error message when the API rejects with invalid credentials', async () => {
-    const user = userEvent.setup();
-    const error = new AxiosError(
-      'Request failed',
-      'ERR_BAD_REQUEST',
-      undefined,
-      undefined,
-      {
-        status: 401,
-        data: { message: 'Invalid credentials' },
-        statusText: 'Unauthorized',
-        headers: {},
-        config: {},
-      } as any,
+    server.use(
+      http.post(`${apiUrl}/auth/email/login`, () =>
+        HttpResponse.json({ message: 'Invalid credentials' }, { status: 401 }),
+      ),
     );
-    loginWithEmailMock.mockRejectedValue(error);
+    const user = userEvent.setup();
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email/i), 'student@example.com');
