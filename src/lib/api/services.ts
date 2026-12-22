@@ -144,16 +144,19 @@ export const authApi = {
 // Courses
 // ----------------------------------------------------------
 export const coursesApi = {
-  list: async (params?: {
-    category?: string;
-    level?: string;
-    search?: string;
-    page?: number;
-    limit?: number;
-  }): Promise<PaginatedResponse<Course>> => {
+  list: async (
+    params?: {
+      category?: string;
+      level?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResponse<Course>> => {
     const { data } = await apiClient.get<
       ApiResponse<PaginatedResponse<Course>>
-    >("/courses", { params });
+    >("/courses", { params, signal });
     return data.data;
   },
 
