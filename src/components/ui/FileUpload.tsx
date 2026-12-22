@@ -320,7 +320,7 @@ export function FileUpload({
         startUpload(it);
       });
     },
-    [multiple, maxFiles, items.length, accept, maxSizeBytes, onUploadError, onUploadStart, startUpload, getVideoDuration]
+    [multiple, maxFiles, accept, maxSizeBytes, onUploadError, onUploadStart, startUpload, getVideoDuration]
   );
 
   const removeItem = useCallback((id: string) => {
