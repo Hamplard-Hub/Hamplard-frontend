@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Suspense, useState, useEffect, useMemo } from 'react';
+import { Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import { SearchBar } from '@/components/search/SearchBar';
@@ -285,16 +285,6 @@ function SearchPageContent() {
     }
   }, [initialQuery, initialCategory]);
 
-  useEffect(() => {
-    setIsLoading(true);
-
-    const timeoutId = window.setTimeout(() => {
-      setIsLoading(false);
-    }, 450);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy, currentPage]);
-
   // Reset to the first page whenever the effective result set changes.
   useEffect(() => {
     setCurrentPage(1);
@@ -375,12 +365,37 @@ function SearchPageContent() {
     return results;
   }, [query, selectedCategories, selectedLevels, selectedDurations, priceRange, minRating, sortBy]);
 
+  // Results actually displayed. They are committed asynchronously (simulating
+  // the search request) so that a superseded request can be aborted and its
+  // out-of-order response ignored — only the latest query's results display.
+  const [displayedCourses, setDisplayedCourses] = useState<Course[]>([]);
+  const latestRequestRef = useRef(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const requestId = ++latestRequestRef.current;
+    setIsLoading(true);
+
+    const timeoutId = window.setTimeout(() => {
+      if (controller.signal.aborted || requestId !== latestRequestRef.current) {
+        return;
+      }
+      setDisplayedCourses(filteredCourses);
+      setIsLoading(false);
+    }, 450);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeoutId);
+    };
+  }, [filteredCourses, currentPage]);
+
   // Pagination
   const itemsPerPage = 12;
-  const totalPages = Math.ceil(filteredCourses.length / itemsPerPage);
+  const totalPages = Math.ceil(displayedCourses.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const paginatedCourses = filteredCourses.slice(startIndex, endIndex);
+  const paginatedCourses = displayedCourses.slice(startIndex, endIndex);
 
   // Terms fed to the "Did you mean…" spelling suggestion.
   const suggestionDictionary = useMemo(() => {
@@ -403,7 +418,7 @@ function SearchPageContent() {
             <div>
               <h1 className="text-2xl font-bold text-ink-900">Search Courses</h1>
               <p className="text-sm text-ink-500 mt-1">
-                {isLoading ? <ResultsCountSkeleton /> : `${filteredCourses.length} course${filteredCourses.length !== 1 ? 's' : ''} found`}
+                {isLoading ? <ResultsCountSkeleton /> : `${displayedCourses.length} course${displayedCourses.length !== 1 ? 's' : ''} found`}
               </p>
             </div>
           </div>
@@ -444,7 +459,7 @@ function SearchPageContent() {
             open={showFilters}
             onClose={() => setShowFilters(false)}
             courses={MOCK_COURSES}
-            resultCount={filteredCourses.length}
+            resultCount={displayedCourses.length}
           />
 
           {/* Main Content */}
