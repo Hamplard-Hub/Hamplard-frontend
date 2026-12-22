@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { coursesApi, enrollmentsApi } from '@/lib/api/services';
 import { enrollInCourse } from '@/lib/stellar/contract';
+import { getContractErrorMessage } from '@/lib/stellar/errors';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import {
   formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops,
@@ -58,7 +59,9 @@ export default function CourseDetailPage() {
 
       router.push(`/dashboard/courses/${id}/learn`);
     } catch (err: any) {
-      setError(err?.message ?? 'Enrollment failed. Please try again.');
+      setError(getContractErrorMessage(err, {
+        fallback: err?.message ?? 'Enrollment failed. Please try again.',
+      }));
     } finally {
       setEnrolling(false);
       setTxStep('');

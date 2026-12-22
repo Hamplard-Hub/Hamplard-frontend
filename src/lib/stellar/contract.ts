@@ -8,6 +8,7 @@
  */
 
 import { signTx } from './freighter';
+import { ContractError, parseContractErrorCode } from './errors';
 import type { SorobanRpc, xdr } from '@stellar/stellar-sdk';
 
 const RPC_URL     = process.env.NEXT_PUBLIC_STELLAR_RPC_URL!;
@@ -53,7 +54,7 @@ async function invokeContract(caller: string, method: string, args: xdr.ScVal[])
     .build();
 
   const sim = await rpc.simulateTransaction(tx);
-  if (sdk.SorobanRpc.Api.isSimulationError(sim)) throw new Error(`Simulation: ${sim.error}`);
+  if (sdk.SorobanRpc.Api.isSimulationError(sim)) throw toContractError(`Simulation: ${sim.error}`);
 
   const assembled = sdk.SorobanRpc.assembleTransaction(tx, sim).build();
   const signed    = await signTx(assembled.toXDR(), passphrase);
@@ -63,6 +64,15 @@ async function invokeContract(caller: string, method: string, args: xdr.ScVal[])
   if (resp.status === 'ERROR') throw new Error('Submission failed');
 
   return waitForTx(resp.hash);
+}
+
+/**
+ * Wrap a failure message in a ContractError when it carries a contract
+ * error code (`Error(Contract, #N)`), so callers can show a specific message.
+ */
+function toContractError(message: string): Error {
+  const code = parseContractErrorCode(message);
+  return code === null ? new Error(message) : new ContractError(code, message);
 }
 
 async function waitForTx(hash: string): Promise<string> {

@@ -5,7 +5,16 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { useSearchStore } from '@/lib/hooks/use-search-store';
 import { SearchPageHarness } from '@/test/SearchPageHarness';
 
-const mockUseSearchParams = vi.fn(() => ({ get: (key: string) => (key === 'q' ? 'tailoring' : null) }));
+const mockUseSearchParams = vi.fn(() => new URLSearchParams('q=tailoring'));
+
+vi.mock('@/lib/api/services', () => ({
+  coursesApi: {
+    list: vi.fn(() =>
+      Promise.resolve({ data: [], meta: { total: 0, page: 1, limit: 12, totalPages: 0 } }),
+    ),
+    getCategories: vi.fn(() => Promise.resolve([])),
+  },
+}));
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => mockUseSearchParams(),
@@ -50,7 +59,7 @@ describe('Search page skeleton loading states', () => {
   it('replaces skeletons with real content after results load', async () => {
     render(React.createElement(SearchPageHarness));
 
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(500);
     });
 

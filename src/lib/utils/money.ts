@@ -43,7 +43,33 @@ export function applyDiscount(subtotalCents: number, discountCents: number): num
 /**
  * Calculate a percentage of an amount (in cents).
  * Example: percentOf(1000, 2.5) => 25 (2.5% of 1000 cents)
+ *
+ * Rounding: half-up on minor units — the exact result is rounded to the
+ * nearest whole cent, and exact halves round up (e.g. 1% of 50 cents
+ * = 0.5 → 1, 2.5% of 7999 cents = 199.975 → 200).
+ * The input amount must already be in cents; never pass dollars.
  */
 export function percentOf(amountCents: number, percentValue: number): number {
-  return Math.round(amountCents * (percentValue / 100));
+  return Math.round((amountCents * percentValue) / 100);
+}
+
+/**
+ * Percent discount (e.g. a "10% off" promo) on a subtotal, in cents.
+ * The percentage is clamped to 0–100 and rounded half-up on minor units
+ * (see percentOf), so the discount never exceeds the subtotal.
+ * Example: percentDiscount(7999, 10) => 800 (799.9 rounds up)
+ */
+export function percentDiscount(subtotalCents: number, percentValue: number): number {
+  const percent = Math.min(Math.max(0, percentValue), 100);
+  return Math.min(percentOf(Math.max(0, subtotalCents), percent), Math.max(0, subtotalCents));
+}
+
+/**
+ * Fixed-amount discount (e.g. a "$5 off" promo) on a subtotal, in cents.
+ * The discount is given in cents, rounded half-up to a whole cent, and
+ * clamped so it never exceeds the subtotal or goes negative.
+ * Example: fixedDiscount(300, 500) => 300
+ */
+export function fixedDiscount(subtotalCents: number, discountCents: number): number {
+  return Math.min(Math.max(0, Math.round(discountCents)), Math.max(0, subtotalCents));
 }

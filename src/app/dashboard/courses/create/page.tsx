@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, AlertCircle, Upload } from 'lucide-react';
 import { registerCourseOnChain } from '@/lib/stellar/contract';
+import { getContractErrorMessage } from '@/lib/stellar/errors';
 import { coursesApi, uploadsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { generateCourseId, usdcToStroops } from '@/lib/utils';
@@ -85,7 +86,9 @@ export default function CreateCoursePage() {
 
       router.push(`/dashboard/instructor`);
     } catch (err: any) {
-      setError(err?.message ?? 'Something went wrong. Please try again.');
+      setError(getContractErrorMessage(err, {
+        fallback: err?.message ?? 'Something went wrong. Please try again.',
+      }));
     } finally {
       setLoading(false);
       setTxStep('');
