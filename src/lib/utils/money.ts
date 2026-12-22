@@ -1,6 +1,10 @@
 /**
  * Money utilities for handling prices in cents to avoid floating-point errors.
- * All functions work with amounts in cents (integers) internally.
+ *
+ * Convention: every money value in the cart, checkout and payment flow is an
+ * integer number of minor units (cents). Convert major-unit values coming
+ * from the API (e.g. `course.price = 49.99`) with `priceInCents` as soon as
+ * they enter that flow, and only turn cents into text with `formatMoney`.
  */
 
 /**
@@ -13,13 +17,14 @@ export function priceInCents(dollars: number | string): number {
 }
 
 /**
- * Convert cents to dollars for display.
- * Example: centsToDisplay(1999) => "19.99"
+ * Format an integer amount of cents for display. This is the single money
+ * formatter for the cart, checkout and payment UI.
+ * Example: formatMoney(1999) => "$19.99", formatMoney(-1999) => "-$19.99"
  */
-export function centsToDisplay(cents: number): string {
-  const dollars = Math.abs(cents) / 100;
+export function formatMoney(cents: number): string {
+  const dollars = Math.abs(Math.round(cents)) / 100;
   const sign = cents < 0 ? '-' : '';
-  return `$${sign}${dollars.toFixed(2)}`;
+  return `${sign}$${dollars.toFixed(2)}`;
 }
 
 /**

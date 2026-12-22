@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useCallback, useId, useRef, useState, useEffect } from 'react';
 import { UploadCloud, FileText, X, RotateCcw, CheckCircle2, AlertCircle, Play, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAuthToken } from '@/lib/hooks/use-auth-store';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -175,10 +176,8 @@ export function FileUpload({
 
       xhr.open('POST', uploadUrl);
 
-      if (typeof window !== 'undefined') {
-        const token = localStorage.getItem('hamplard_token');
-        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
+      const token = getAuthToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) {

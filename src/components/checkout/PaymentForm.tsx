@@ -22,7 +22,7 @@ import { friendlyStripeError } from '@/lib/stripe/errors';
 import { simulatePaymentConfirmation } from '@/lib/stripe/simulate';
 import { isStripeConfigured } from '@/lib/stripe/client';
 import { cn } from '@/lib/utils';
-import { centsToDisplay } from '@/lib/utils/money';
+import { formatMoney } from '@/lib/utils/money';
 
 type PaymentMethodChoice = 'card' | 'paypal';
 type Status = 'idle' | 'processing' | 'succeeded';
@@ -249,7 +249,7 @@ export function PaymentForm({
         <CheckCircle2 className="mx-auto h-10 w-10 text-leaf-600" aria-hidden="true" />
         <h2 className="mt-3 text-lg font-semibold text-ink-900">Payment successful</h2>
         <p className="mt-1 text-sm text-ink-700">
-          We&apos;ve charged {centsToDisplay(amount)}. Your courses are unlocking now.
+          We&apos;ve charged {formatMoney(amount)}. Your courses are unlocking now.
         </p>
       </div>
     );
@@ -567,7 +567,7 @@ export function PaymentForm({
             disabled={!stripe || stripeUnavailable || walletOpen}
             icon={<Lock className="h-4 w-4" aria-hidden="true" />}
           >
-            Pay {centsToDisplay(amount)}
+            Pay {formatMoney(amount)}
           </Button>
 
           <p className="flex items-center justify-center gap-2 text-xs text-ink-500">

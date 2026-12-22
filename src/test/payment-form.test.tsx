@@ -91,7 +91,7 @@ import { PaymentForm, type PaymentFormProps } from '@/components/checkout/Paymen
 const PAYMENT_METHOD = { id: 'pm_test_123', card: { last4: '4242' } };
 
 const renderForm = (props: Partial<PaymentFormProps> = {}) =>
-  render(React.createElement(PaymentForm, { amount: 49.99, ...props }));
+  render(React.createElement(PaymentForm, { amount: 4999, ...props }));
 
 /** Fills every required field with valid values. */
 const fillForm = () => {
@@ -124,7 +124,7 @@ describe('PaymentForm', () => {
   });
 
   it('renders the card fields, PayPal alternative and secure payment badge', () => {
-    renderForm({ amount: 129.49 });
+    renderForm({ amount: 12949 });
 
     expect(screen.getByTestId('card-number')).toBeInTheDocument();
     expect(screen.getByTestId('card-expiry')).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe('PaymentForm', () => {
 
     it('renders the wallet button above the card form with the order total and currency', async () => {
       wallet.request.canMakePayment.mockResolvedValue({ applePay: true, googlePay: false });
-      renderForm({ amount: 129.49 });
+      renderForm({ amount: 12949 });
 
       expect(await screen.findByRole('button', { name: /wallet pay/i })).toBeInTheDocument();
       expect(screen.getByText(/or pay with card/i)).toBeInTheDocument();
@@ -336,10 +336,10 @@ describe('PaymentForm', () => {
 
     it('keeps the wallet total in sync when the order amount changes', async () => {
       wallet.request.canMakePayment.mockResolvedValue({ applePay: true });
-      const { rerender } = renderForm({ amount: 10 });
+      const { rerender } = renderForm({ amount: 1000 });
       await screen.findByRole('button', { name: /wallet pay/i });
 
-      rerender(React.createElement(PaymentForm, { amount: 25.5 }));
+      rerender(React.createElement(PaymentForm, { amount: 2550 }));
 
       await waitFor(() =>
         expect(wallet.request.update).toHaveBeenLastCalledWith({

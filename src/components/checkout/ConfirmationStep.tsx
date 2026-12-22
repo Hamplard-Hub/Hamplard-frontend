@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2, Download, ArrowRight, BookOpen, GraduationCap, Award } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCartStore, type CartItem } from '@/lib/hooks/use-cart-store';
-import { centsToDisplay } from '@/lib/utils/money';
+import { formatMoney } from '@/lib/utils/money';
 import { cn } from '@/lib/utils';
 
 interface ConfirmationStepProps {
@@ -69,7 +69,7 @@ export function ConfirmationStep({ receipt }: ConfirmationStepProps) {
             showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
           )}
         >
-          We&apos;ve charged <strong className="text-hamplard-primary">{centsToDisplay(receipt.totalCents)}</strong>.
+          We&apos;ve charged <strong className="text-hamplard-primary">{formatMoney(receipt.totalCents)}</strong>.
           You now have access to {receipt.items.length} course{receipt.items.length === 1 ? '' : 's'}.
         </p>
 

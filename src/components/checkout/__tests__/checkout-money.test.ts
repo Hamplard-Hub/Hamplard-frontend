@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { priceInCents, centsToDisplay, percentOf, applyDiscount } from '@/lib/utils/money';
+import { priceInCents, formatMoney, percentOf, applyDiscount } from '@/lib/utils/money';
 
 /**
  * Integration tests for checkout flow money calculations
@@ -15,7 +15,7 @@ describe('Checkout Money Calculations', () => {
       ];
 
       const subtotal = courses.reduce((sum, course) => sum + priceInCents(course.price), 0);
-      expect(centsToDisplay(subtotal)).toBe('$99.97');
+      expect(formatMoney(subtotal)).toBe('$99.97');
     });
 
     it('handles many small prices without rounding errors', () => {
@@ -23,7 +23,7 @@ describe('Checkout Money Calculations', () => {
       const subtotal = prices.reduce((sum, price) => sum + priceInCents(price), 0);
 
       expect(subtotal).toBe(9900); // 100 * 99 cents
-      expect(centsToDisplay(subtotal)).toBe('$99.00');
+      expect(formatMoney(subtotal)).toBe('$99.00');
     });
   });
 
@@ -31,21 +31,21 @@ describe('Checkout Money Calculations', () => {
     it('calculates 2.5% fee correctly', () => {
       const subtotal = priceInCents(100);
       const fee = percentOf(subtotal, 2.5);
-      expect(centsToDisplay(fee)).toBe('$2.50');
+      expect(formatMoney(fee)).toBe('$2.50');
     });
 
     it('rounds 2.5% fee for odd amounts', () => {
       const subtotal = priceInCents(79.99);
       const fee = percentOf(subtotal, 2.5);
       // 79.99 * 0.025 = 1.99975, rounds to 2.00
-      expect(centsToDisplay(fee)).toBe('$2.00');
+      expect(formatMoney(fee)).toBe('$2.00');
     });
 
     it('maintains accuracy for large orders', () => {
       const subtotal = priceInCents(999.99);
       const fee = percentOf(subtotal, 2.5);
       // 999.99 * 0.025 = 24.99975, rounds to 25.00
-      expect(centsToDisplay(fee)).toBe('$25.00');
+      expect(formatMoney(fee)).toBe('$25.00');
     });
   });
 
@@ -56,7 +56,7 @@ describe('Checkout Money Calculations', () => {
       const discount = priceInCents(5);
 
       const total = applyDiscount(subtotal + fee, discount);
-      expect(centsToDisplay(total)).toBe('$97.50');
+      expect(formatMoney(total)).toBe('$97.50');
     });
 
     it('clamps discount to never exceed total', () => {
@@ -67,7 +67,7 @@ describe('Checkout Money Calculations', () => {
 
       const total = applyDiscount(totalBeforDiscount, largeDiscount);
       expect(total).toBe(0);
-      expect(centsToDisplay(total)).toBe('$0.00');
+      expect(formatMoney(total)).toBe('$0.00');
     });
 
     it('never renders negative total', () => {
@@ -78,7 +78,7 @@ describe('Checkout Money Calculations', () => {
 
       const total = applyDiscount(totalBefore, discount);
       expect(total).toBeGreaterThanOrEqual(0);
-      expect(parseFloat(centsToDisplay(total).replace('$', ''))).toBeGreaterThanOrEqual(0);
+      expect(parseFloat(formatMoney(total).replace('$', ''))).toBeGreaterThanOrEqual(0);
     });
   });
 
@@ -102,7 +102,7 @@ describe('Checkout Money Calculations', () => {
       // Using cents maintains precision:
       const centsSum = priceInCents(price1) + priceInCents(price2) + priceInCents(price3);
       expect(centsSum).toBe(9997);
-      expect(centsToDisplay(centsSum)).toBe('$99.97');
+      expect(formatMoney(centsSum)).toBe('$99.97');
     });
 
     it('rounds consistently across all operations', () => {
@@ -117,7 +117,7 @@ describe('Checkout Money Calculations', () => {
       expect(Number.isInteger(total)).toBe(true);
 
       // Display should be consistent
-      const display = centsToDisplay(total);
+      const display = formatMoney(total);
       expect(display).toMatch(/\$\d+\.\d{2}$/);
     });
   });
@@ -130,7 +130,7 @@ describe('Checkout Money Calculations', () => {
       const promoDiscount = priceInCents(20); // $20 off
 
       const total = applyDiscount(totalBefore, promoDiscount);
-      expect(centsToDisplay(total)).toBe('$189.49');
+      expect(formatMoney(total)).toBe('$189.49');
     });
 
     it('caps promo at subtotal + fee', () => {
@@ -148,7 +148,7 @@ describe('Checkout Money Calculations', () => {
       const total = subtotal + fee;
 
       expect(total).toBe(0);
-      expect(centsToDisplay(total)).toBe('$0.00');
+      expect(formatMoney(total)).toBe('$0.00');
     });
   });
 
@@ -165,9 +165,9 @@ describe('Checkout Money Calculations', () => {
 
       const total = applyDiscount(subtotal + fee, promo);
 
-      expect(centsToDisplay(subtotal)).toBe('$99.97');
-      expect(centsToDisplay(fee)).toBe('$2.50');
-      expect(centsToDisplay(total)).toBe('$92.47');
+      expect(formatMoney(subtotal)).toBe('$99.97');
+      expect(formatMoney(fee)).toBe('$2.50');
+      expect(formatMoney(total)).toBe('$92.47');
     });
 
     it('single expensive course', () => {
@@ -175,7 +175,7 @@ describe('Checkout Money Calculations', () => {
       const fee = percentOf(subtotal, 2.5);
       const total = subtotal + fee;
 
-      expect(centsToDisplay(total)).toBe('$307.49');
+      expect(formatMoney(total)).toBe('$307.49');
     });
 
     it('bundle with aggressive discount', () => {
@@ -186,7 +186,7 @@ describe('Checkout Money Calculations', () => {
 
       const total = applyDiscount(totalBefore, promo);
 
-      expect(centsToDisplay(total)).toBe('$52.49');
+      expect(formatMoney(total)).toBe('$52.49');
     });
   });
 });

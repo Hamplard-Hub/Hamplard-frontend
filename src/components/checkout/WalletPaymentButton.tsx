@@ -18,7 +18,7 @@ const WALLET_LABELS: Record<Wallet, string> = {
 };
 
 export interface WalletPaymentButtonProps {
-  /** Order total in major units (e.g. 49.99), same figure the card form charges. */
+  /** Order total in integer minor units (cents, e.g. 4999), same figure the card form charges. */
   amount: number;
   /** ISO currency code, lower-case as Stripe expects. */
   currency?: string;
@@ -35,8 +35,8 @@ export interface WalletPaymentButtonProps {
   onSheetOpenChange?: (open: boolean) => void;
 }
 
-/** Stripe wants the smallest currency unit; every currency we sell in has cents. */
-const toMinorUnits = (amount: number) => Math.round(amount * 100);
+/** Stripe wants the smallest currency unit; `amount` is already in cents, so only guard against fractions. */
+const toMinorUnits = (amount: number) => Math.round(amount);
 
 /**
  * Apple Pay / Google Pay via Stripe's Payment Request Button. Renders nothing

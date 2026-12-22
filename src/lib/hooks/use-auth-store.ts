@@ -16,16 +16,46 @@ interface AuthState {
   rehydrate:   () => Promise<void>;
 }
 
+// ─── Token storage ─────────────────────────────────────────────────────────
+// The auth store is the only module allowed to read or write the session
+// token. Everything else must go through `getAuthToken()` so logout and
+// expiry handling stay consistent.
+//
+// TODO(auth): move to an httpOnly cookie set by the backend (with CSRF
+// protection) once the backend supports it, and drop the client-side copies.
+
+const TOKEN_KEY = 'hamplard_token';
+const ADDRESS_KEY = 'hamplard_address';
+
+function persistSession(token: string, address: string, maxAge: number) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(ADDRESS_KEY, address);
+  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
+}
+
+/** Remove every client-side copy of the session (localStorage + cookie). */
+function clearStoredSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(ADDRESS_KEY);
+  document.cookie = `${TOKEN_KEY}=; path=/; max-age=0`;
+}
+
+function readStoredSession(): { token: string | null; address: string | null } {
+  if (typeof window === 'undefined') return { token: null, address: null };
+  return {
+    token: localStorage.getItem(TOKEN_KEY),
+    address: localStorage.getItem(ADDRESS_KEY),
+  };
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   address: null, token: null, user: null, isConnected: false, isHydrating: false,
 
   setAuth: (address, token, user, rememberMe = false) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('hamplard_token', token);
-      localStorage.setItem('hamplard_address', address);
-      const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
-      document.cookie = `hamplard_token=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
-    }
+    const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
+    persistSession(token, address, maxAge);
     set({ address, token, user, isConnected: true });
   },
 
@@ -36,28 +66,19 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   deleteAccount: async (password) => {
     await usersApi.deleteAccount(password);
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
-      document.cookie = 'hamplard_token=; path=/; max-age=0';
-    }
+    clearStoredSession();
     set({ address: null, token: null, user: null, isConnected: false });
   },
 
   logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('hamplard_token');
-      localStorage.removeItem('hamplard_address');
-      document.cookie = 'hamplard_token=; path=/; max-age=0';
-    }
+    clearStoredSession();
     set({ address: null, token: null, user: null, isConnected: false });
   },
 
   rehydrate: async () => {
     if (typeof window === 'undefined') return;
 
-    const token   = localStorage.getItem('hamplard_token');
-    const address = localStorage.getItem('hamplard_address');
+    const { token, address } = readStoredSession();
 
     if (!token || !address) return;
 
@@ -71,9 +92,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       // 401 means the token is expired — clear the session.
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 401) {
-        localStorage.removeItem('hamplard_token');
-        localStorage.removeItem('hamplard_address');
-        document.cookie = 'hamplard_token=; path=/; max-age=0';
+        clearStoredSession();
         set({ address: null, token: null, user: null, isConnected: false, isHydrating: false });
       } else {
         // Network error or other transient failure — keep the token, don't block the UI.
@@ -82,3 +101,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 }));
+
+/**
+ * Returns the current session token, or null when signed out.
+ *
+ * Prefers the in-memory value and falls back to the persisted copy so
+ * requests made before `rehydrate()` finishes are still authenticated.
+ */
+export function getAuthToken(): string | null {
+  return useAuthStore.getState().token ?? readStoredSession().token;
+}
