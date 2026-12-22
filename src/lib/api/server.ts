@@ -1,4 +1,4 @@
-import type { Category, Course, InstructorProfile, Review } from '@/types';
+import type { Bundle, Category, Course, InstructorProfile, Review } from '@/types';
 import { aggregateInstructor, instructorKey } from '@/lib/instructors';
 
 /**
@@ -22,6 +22,20 @@ export async function getCourseForMetadata(id: string): Promise<Course | null> {
     if (!res.ok) return null;
     const body = await res.json();
     return (body?.data as Course) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getBundleForMetadata(slug: string): Promise<Bundle | null> {
+  if (!slug?.trim()) return null;
+  try {
+    const res = await fetch(`${API_URL}/bundles/${encodeURIComponent(slug)}`, {
+      next: { revalidate: REVALIDATE },
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return (body?.data as Bundle) ?? null;
   } catch {
     return null;
   }
