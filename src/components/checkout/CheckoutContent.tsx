@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { PaymentForm } from '@/components/checkout/PaymentForm';
 import { StripeProviderDynamic } from '@/components/checkout/StripeProviderDynamic';
 import { StepProgress, type CheckoutStep } from '@/components/checkout/StepProgress';
 import { OrderReview } from '@/components/checkout/OrderReview';
 import { ConfirmationStep } from '@/components/checkout/ConfirmationStep';
 import { useCartStore, type CartItem } from '@/lib/hooks/use-cart-store';
+import { useCreateOrder } from '@/lib/hooks/use-orders';
 import { centsToDisplay, percentOf, applyDiscount, priceInCents } from '@/lib/utils/money';
 import type { PaymentMethod } from '@stripe/stripe-js';
 
@@ -21,6 +23,14 @@ export function CheckoutContent() {
     orderId: string;
   } | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  // Set once payment succeeded but the order was not yet confirmed by the backend.
+  // Retrying reuses the same payment method and idempotency key, so the user is
+  // never charged twice and the backend never creates a duplicate order.
+  const [pendingOrder, setPendingOrder] = useState<{
+    paymentMethodId: string;
+    idempotencyKey: string;
+  } | null>(null);
+  const createOrder = useCreateOrder();
 
   const subtotalCents = getTotalPrice();
   const platformFeeCents = percentOf(subtotalCents, 2.5); // 2.5% platform fee
@@ -38,14 +48,25 @@ export function CheckoutContent() {
     }
   };
 
-  const handlePaymentSuccess = async (paymentMethod: PaymentMethod) => {
+  const submitOrder = async (attempt: { paymentMethodId: string; idempotencyKey: string }) => {
+    if (!items.length) {
+      setPaymentError('Your cart is empty.');
+      return;
+    }
+
+    setPendingOrder(attempt);
+    setPaymentError(null);
+
     try {
-      // Create order on backend
-      const orderId = await createOrder({
-        items,
-        totalCents,
-        paymentMethodId: paymentMethod.id,
-        promoCode: promoCents > 0 ? 'applied' : undefined,
+      // Create order on backend; only show success once it is confirmed.
+      const { orderId } = await createOrder.mutateAsync({
+        payload: {
+          courseIds: items.map((item) => item.courseId),
+          totalCents,
+          paymentMethodId: attempt.paymentMethodId,
+          promoCode: promoCents > 0 ? 'applied' : undefined,
+        },
+        idempotencyKey: attempt.idempotencyKey,
       });
 
       setReceipt({
@@ -54,11 +75,18 @@ export function CheckoutContent() {
         orderId,
       });
       clearCart();
+      setPendingOrder(null);
       setCurrentStep(3);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create order. Please contact support.';
-      setPaymentError(message);
+      setPaymentError(orderErrorMessage(err));
     }
+  };
+
+  const handlePaymentSuccess = (paymentMethod: PaymentMethod) =>
+    submitOrder({ paymentMethodId: paymentMethod.id, idempotencyKey: crypto.randomUUID() });
+
+  const handleRetryOrder = () => {
+    if (pendingOrder) void submitOrder(pendingOrder);
   };
 
   return (
@@ -100,18 +128,35 @@ export function CheckoutContent() {
             </p>
 
             {paymentError && (
-              <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4">
+              <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4" role="alert">
                 <p className="text-sm text-rose-800">{paymentError}</p>
               </div>
             )}
 
-            <StripeProviderDynamic>
-              <PaymentForm
-                amount={totalCents}
-                onSuccess={handlePaymentSuccess}
-                className="mt-6"
-              />
-            </StripeProviderDynamic>
+            {pendingOrder ? (
+              createOrder.isPending ? (
+                <p className="mt-6 inline-flex items-center gap-2 text-sm text-ink-600" role="status">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Placing your order…
+                </p>
+              ) : (
+                <button
+                  onClick={handleRetryOrder}
+                  className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-hamplard-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-hamplard-mid focus:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Retry placing order
+                </button>
+              )
+            ) : (
+              <StripeProviderDynamic>
+                <PaymentForm
+                  amount={totalCents}
+                  onSuccess={handlePaymentSuccess}
+                  className="mt-6"
+                />
+              </StripeProviderDynamic>
+            )}
           </section>
 
           {/* Order summary sidebar */}
@@ -162,33 +207,11 @@ export function CheckoutContent() {
   );
 }
 
-/**
- * Create an order on the backend.
- * This should integrate with your actual backend API once available.
- */
-async function createOrder(payload: {
-  items: CartItem[];
-  totalCents: number;
-  paymentMethodId: string;
-  promoCode?: string;
-}): Promise<string> {
-  // TODO: Replace with actual backend API call once payment service is integrated
-  // For now, this returns a mock order ID
-  if (!payload.items.length) {
-    throw new Error('No items in order');
+/** A readable message for a failed order request, preferring the backend's own. */
+function orderErrorMessage(err: unknown): string {
+  if (isAxiosError<{ message?: string }>(err)) {
+    const message = err.response?.data?.message;
+    if (message) return `We could not place your order: ${message}`;
   }
-
-  // Simulate backend call
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      // In production, this would be: const { data } = await apiClient.post('/orders', payload);
-      // return data.orderId;
-      const orderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-      if (orderId) {
-        resolve(orderId);
-      } else {
-        reject(new Error('Failed to create order'));
-      }
-    }, 500);
-  });
+  return 'We could not place your order. Please retry.';
 }

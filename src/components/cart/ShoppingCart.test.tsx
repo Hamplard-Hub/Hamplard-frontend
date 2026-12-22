@@ -126,7 +126,8 @@ describe('ShoppingCart Integration Tests', () => {
       
       expect(screen.getByText('Advanced Tailoring Techniques')).toBeInTheDocument();
       expect(screen.getByText('by Jane Doe')).toBeInTheDocument();
-      expect(screen.getByText('TAILORING')).toBeInTheDocument();
+      // The category is upper-cased with CSS (`uppercase`), so the DOM text keeps its original case.
+      expect(screen.getByText('Tailoring')).toHaveClass('uppercase');
       expect(screen.getByText('$49.99')).toBeInTheDocument();
     });
 

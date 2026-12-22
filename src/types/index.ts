@@ -297,6 +297,41 @@ export interface SavedPaymentMethod {
   createdAt: string;
 }
 
+// ── Orders ─────────────────────────────────────────────────────────
+
+export type OrderStatus = 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED';
+
+/** One row of the learner's purchase history. Amounts are in cents. */
+export interface Order {
+  id: string;
+  date: string;
+  courses: string[];
+  amount: number;
+  paymentMethod: string;
+  status: OrderStatus;
+}
+
+/** A single order with its receipt details. Amounts are in cents. */
+export interface OrderDetail {
+  id: string;
+  date: string;
+  courses: Array<{ title: string; price: number }>;
+  subtotal: number;
+  tax: number;
+  total: number;
+  paymentMethod: string;
+  status: OrderStatus;
+  buyerName: string;
+  buyerEmail: string;
+}
+
+export interface CreateOrderPayload {
+  courseIds: string[];
+  totalCents: number;
+  paymentMethodId: string;
+  promoCode?: string;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data: T;

@@ -1,44 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Download, RefreshCw } from 'lucide-react';
-
-interface Order {
-  id: string;
-  date: string;
-  courses: string[];
-  amount: number;
-  paymentMethod: string;
-  status: 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED';
-}
-
-const MOCK_ORDERS: Order[] = [
-  {
-    id: 'ord_001',
-    date: '2024-12-01T10:00:00Z',
-    courses: ['Introduction to Tailoring', 'Advanced Pattern Making'],
-    amount: 4900,
-    paymentMethod: 'Stellar (XLM)',
-    status: 'COMPLETED',
-  },
-  {
-    id: 'ord_002',
-    date: '2024-11-15T14:30:00Z',
-    courses: ['Cake Pricing Mastery'],
-    amount: 2500,
-    paymentMethod: 'Card',
-    status: 'COMPLETED',
-  },
-  {
-    id: 'ord_003',
-    date: '2024-10-20T09:00:00Z',
-    courses: ['Business Basics for Artisans'],
-    amount: 1500,
-    paymentMethod: 'Stellar (XLM)',
-    status: 'REFUNDED',
-  },
-];
+import { ShoppingBag, Download, RefreshCw, AlertCircle } from 'lucide-react';
+import { useMyOrders } from '@/lib/hooks/use-orders';
+import type { Order } from '@/types';
 
 const statusClass: Record<Order['status'], string> = {
   COMPLETED: 'bg-green-100 text-green-700',
@@ -60,16 +25,7 @@ function formatAmount(cents: number) {
 }
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setOrders(MOCK_ORDERS);
-      setLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: orders = [], isLoading, isError, refetch, isRefetching } = useMyOrders();
 
   return (
     <div>
@@ -80,7 +36,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="card p-4 animate-pulse">
@@ -88,6 +44,20 @@ export default function OrdersPage() {
               <div className="h-3 bg-ink-100 rounded w-1/2" />
             </div>
           ))}
+        </div>
+      ) : isError ? (
+        <div className="card p-10 text-center" role="alert">
+          <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
+          <p className="text-sm font-medium text-ink-700">We couldn&apos;t load your orders</p>
+          <p className="text-xs text-ink-400 mt-1">Check your connection and try again.</p>
+          <button
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="btn-primary mt-4 inline-flex items-center gap-2"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+            Try again
+          </button>
         </div>
       ) : orders.length === 0 ? (
         <div className="card p-10 text-center">

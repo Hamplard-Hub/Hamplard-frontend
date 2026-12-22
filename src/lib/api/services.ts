@@ -11,6 +11,7 @@ import type {
   Conversation,
   Course,
   CourseModule,
+  CreateOrderPayload,
   DirectMessage,
   Enrollment,
   Gift,
@@ -25,6 +26,8 @@ import type {
   LiveSessionRecording,
   MessageAttachment,
   Notification,
+  Order,
+  OrderDetail,
   PaginatedResponse,
   Review,
   SavedPaymentMethod,
@@ -440,6 +443,39 @@ export const enrollmentsApi = {
     } catch {
       return false;
     }
+  },
+};
+
+// ----------------------------------------------------------
+// Orders
+// ----------------------------------------------------------
+export const ordersApi = {
+  /**
+   * Create an order for a paid checkout. The idempotency key lets the client
+   * retry a timed-out request without the backend creating a second order.
+   */
+  create: async (
+    payload: CreateOrderPayload,
+    idempotencyKey: string,
+  ): Promise<{ orderId: string }> => {
+    const { data } = await apiClient.post<ApiResponse<{ orderId: string }>>(
+      "/orders",
+      payload,
+      { headers: { "Idempotency-Key": idempotencyKey } },
+    );
+    return data.data;
+  },
+
+  getMy: async (): Promise<Order[]> => {
+    const { data } = await apiClient.get<ApiResponse<Order[]>>("/orders/my");
+    return data.data;
+  },
+
+  get: async (orderId: string): Promise<OrderDetail> => {
+    const { data } = await apiClient.get<ApiResponse<OrderDetail>>(
+      `/orders/${encodeURIComponent(orderId)}`,
+    );
+    return data.data;
   },
 };
 

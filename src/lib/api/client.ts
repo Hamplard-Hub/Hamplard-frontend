@@ -34,23 +34,21 @@ const RETRYABLE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * Determines if an error is safe to retry.
- * Only retries idempotent methods (GET, HEAD, OPTIONS) on network timeouts.
- * For POST/PATCH/DELETE, only retries if Idempotency-Key header is present.
+ * Only retries idempotent methods (GET, HEAD, OPTIONS), on network timeouts
+ * and on retryable statuses (429, 503).
+ * For POST/PUT/PATCH/DELETE, only retries if Idempotency-Key header is present,
+ * so a request the server may already have applied is never sent twice.
  */
 function isRetryable(err: AxiosError): boolean {
   const config = err.config as (typeof err.config & { _retryCount?: number }) | undefined;
   const method = (config?.method ?? 'GET').toUpperCase();
 
+  const safeToRepeat =
+    RETRYABLE_METHODS.has(method) || Boolean(config?.headers?.['Idempotency-Key']);
+  if (!safeToRepeat) return false;
+
   // Network timeout (no response at all)
-  if (!err.response) {
-    // Only retry idempotent methods on network timeout
-    if (RETRYABLE_METHODS.has(method)) return true;
-
-    // For non-idempotent methods, only retry if Idempotency-Key is present
-    if (config?.headers?.['Idempotency-Key']) return true;
-
-    return false;
-  }
+  if (!err.response) return true;
 
   const status = err.response.status;
   if (NO_RETRY_STATUSES.has(status)) return false;
