@@ -93,13 +93,13 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
-      { protocol: 'http', hostname: 'localhost' },
-      { protocol: 'https', hostname: 'localhost' },
-      { protocol: 'https', hostname: 'hamplard.com' },
-      { protocol: 'https', hostname: '**.hamplard.com' },
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'i.pravatar.cc' },
-      { protocol: 'https', hostname: 'commondatastorage.googleapis.com' },
+      { protocol: 'http', hostname: 'localhost', pathname: '/**' },
+      { protocol: 'https', hostname: 'localhost', pathname: '/**' },
+      { protocol: 'https', hostname: 'hamplard.com', pathname: '/**' },
+      { protocol: 'https', hostname: '**.hamplard.com', pathname: '/**' },
+      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
+      { protocol: 'https', hostname: 'i.pravatar.cc', pathname: '/**' },
+      { protocol: 'https', hostname: 'commondatastorage.googleapis.com', pathname: '/**' },
     ],
   },
 

@@ -123,7 +123,7 @@ describe('PaymentForm', () => {
     wallet.request.canMakePayment.mockResolvedValue(null);
   });
 
-  it('renders the card fields, PayPal alternative and secure payment badge', () => {
+  it('renders the card fields and secure payment badge', () => {
     renderForm({ amount: 129.49 });
 
     expect(screen.getByTestId('card-number')).toBeInTheDocument();
@@ -131,7 +131,6 @@ describe('PaymentForm', () => {
     expect(screen.getByTestId('card-cvc')).toBeInTheDocument();
     expect(screen.getByLabelText(/cardholder name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/street address/i)).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /paypal/i })).toBeInTheDocument();
     expect(screen.getByText(/secured by stripe/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pay \$129\.49/i })).toBeInTheDocument();
   });
@@ -225,7 +224,24 @@ describe('PaymentForm', () => {
     });
   });
 
-  it('offers PayPal as an alternative to the card form', () => {
+  it('hides PayPal when it is not configured', () => {
+    renderForm();
+
+    expect(screen.queryByRole('radio', { name: /paypal/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/paypal/i)).not.toBeInTheDocument();
+  });
+
+  it('offers PayPal when NEXT_PUBLIC_ENABLE_PAYPAL is true', () => {
+    vi.stubEnv('NEXT_PUBLIC_ENABLE_PAYPAL', 'true');
+    try {
+      renderForm();
+      expect(screen.getByRole('radio', { name: /paypal/i })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('offers PayPal as an alternative to the card form when a handler is provided', () => {
     const onPayPalSelected = vi.fn();
     renderForm({ onPayPalSelected });
 
