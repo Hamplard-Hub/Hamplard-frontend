@@ -10,7 +10,9 @@ import {
 } from 'lucide-react';
 import { coursesApi, enrollmentsApi } from '@/lib/api/services';
 import { enrollInCourse } from '@/lib/stellar/contract';
+import { connectFreighter, isFreighterInstalled } from '@/lib/stellar/freighter';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { useToast } from '@/lib/hooks/use-toast';
 import {
   formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops,
 } from '@/lib/utils';
@@ -22,7 +24,8 @@ const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS!;
 export default function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { address, isConnected } = useAuthStore();
+  const { address, isConnected, setAddress } = useAuthStore();
+  const toast = useToast();
 
   const [course,     setCourse]     = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -42,12 +45,29 @@ export default function CourseDetailPage() {
   const totalLessons = course?.modules?.flatMap((m) => m.lessons).length ?? 0;
 
   const handleEnroll = async () => {
-    if (!address || !course) return;
+    if (!course) return;
     setError(null);
     setEnrolling(true);
     try {
+      // Users who signed in with email have no wallet yet: connect Freighter first.
+      let callerAddress = address;
+      if (!callerAddress) {
+        setTxStep('Connecting wallet…');
+        if (!(await isFreighterInstalled())) {
+          const message = 'Install the Freighter wallet extension to enroll with USDC.';
+          setError(message);
+          toast.error({ title: 'Freighter not found', description: message });
+          return;
+        }
+        callerAddress = await connectFreighter();
+        if (!callerAddress) {
+          throw new Error('Connect your Freighter wallet to enroll.');
+        }
+        setAddress(callerAddress);
+      }
+
       setTxStep('Signing payment in Freighter…');
-      const txHash = await enrollInCourse({ callerAddress: address, courseId: id });
+      const txHash = await enrollInCourse({ callerAddress, courseId: id });
 
       setTxStep('Registering enrollment…');
       await enrollmentsApi.create({
@@ -200,7 +220,9 @@ export default function CourseDetailPage() {
               >
                 {enrolling
                   ? <><Loader2 className="w-4 h-4 animate-spin" />{txStep || 'Processing…'}</>
-                  : `Enroll for ${formatUsdc(course.price)}`
+                  : address
+                    ? `Enroll for ${formatUsdc(course.price)}`
+                    : 'Connect wallet to enroll'
                 }
               </button>
             ) : (

@@ -3,7 +3,7 @@ import Image from 'next/image';
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { useCartStore } from '@/lib/hooks/use-cart-store';
 import {
@@ -88,6 +88,7 @@ export function Header() {
   const { isConnected, user, logout, isHydrating } = useAuthStore();
   const cartCount = useCartStore((s) => s.getItemCount());
   const pathname = usePathname();
+  const router = useRouter();
 
   /** A nav link is current when it matches the route or one of its sub-routes. */
   const isActive = (href: string) =>
@@ -292,7 +293,7 @@ export function Header() {
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (searchQuery.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(searchQuery.trim())}`;
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   }
 
