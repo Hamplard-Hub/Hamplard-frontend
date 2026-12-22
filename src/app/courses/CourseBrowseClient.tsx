@@ -79,6 +79,8 @@ export function CourseBrowseClient() {
       let sorted = [...data];
       if (urlSort === 'popular') {
         sorted.sort((a, b) => (b.totalEnrollments ?? 0) - (a.totalEnrollments ?? 0));
+      } else if (urlSort === 'rated') {
+        sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
       } else if (urlSort === 'newest') {
         sorted.sort(
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -100,9 +102,20 @@ export function CourseBrowseClient() {
           sorted = sorted.filter((c) => (c.rating ?? 0) >= minRating);
         }
       }
+      if (urlDuration) {
+        // totalDuration is stored in seconds; buckets match the sidebar
+        // labels (0–2h / 3–6h / 7h+) with contiguous boundaries.
+        sorted = sorted.filter((c) => {
+          const hours = (c.totalDuration ?? 0) / 3600;
+          if (urlDuration === 'short') return hours <= 2;
+          if (urlDuration === 'medium') return hours > 2 && hours < 7;
+          if (urlDuration === 'long') return hours >= 7;
+          return true;
+        });
+      }
       return sorted;
     },
-    [urlSort, urlPrice, urlRating],
+    [urlSort, urlPrice, urlRating, urlDuration],
   );
 
   const fetchFirstPage = useCallback(() => {
