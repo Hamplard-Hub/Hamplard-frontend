@@ -17,6 +17,7 @@ import type {
   Instructor,
   InstructorProfile,
   InstructorSort,
+  InstructorStats,
   LeaderboardPeriod,
   LeaderboardResponse,
   Lesson,
@@ -904,8 +905,10 @@ export const usersApi = {
   deleteAccount: async (password: string): Promise<void> => {
     await apiClient.delete('/users/me', { data: { password } });
   },
-  getInstructorStats: async () => {
-    const { data } = await apiClient.get("/users/me/instructor-stats");
+  getInstructorStats: async (): Promise<InstructorStats> => {
+    const { data } = await apiClient.get<ApiResponse<InstructorStats>>(
+      "/users/me/instructor-stats",
+    );
     return data.data;
   },
   requestDataExport: async (): Promise<{ message: string; downloadUrl?: string }> => {

@@ -21,13 +21,13 @@ import {
   type RevenueDateRange,
 } from '@/components/instructor/RevenueDateRangePicker';
 import { courseStatusBadge, formatUsdc } from '@/lib/utils';
-import type { Course } from '@/types';
+import type { Course, InstructorStats, RevenuePoint } from '@/types';
 
 export default function InstructorDashboardPage() {
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<InstructorStats | null>(null);
   const [pending, setPending] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [revenueData, setRevenueData] = useState<any[]>([]);
+  const [revenueData, setRevenueData] = useState<RevenuePoint[]>([]);
   const [revenueLoading, setRevenueLoading] = useState(true);
   const [dateRange, setDateRange] = useState<RevenueDateRange>(() => rangeForPreset('12m'));
   const [thisMonthRevenue, setThisMonthRevenue] = useState(0);
@@ -190,7 +190,7 @@ export default function InstructorDashboardPage() {
         </div>
       ) : (
         <div className="course-grid">
-          {stats.courses.map((course: Course) => (
+          {stats.courses.map((course) => (
             <div key={course.id} className="relative">
               <div className="absolute top-2.5 right-2.5 z-10">
                 <span className={courseStatusBadge(course.status)}>
@@ -213,7 +213,7 @@ export default function InstructorDashboardPage() {
  * Generate mock revenue data for the chart
  * In production, this would come from the backend API
  */
-function generateRevenueData(from: string, to: string) {
+function generateRevenueData(from: string, to: string): RevenuePoint[] {
   const data = [];
   const start = new Date(`${from}T00:00:00`);
   const end = new Date(`${to}T00:00:00`);
