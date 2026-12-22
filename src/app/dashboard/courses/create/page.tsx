@@ -72,11 +72,17 @@ export default function CreateCoursePage() {
 
       // 2. Register on-chain
       setTxStep('Registering on Stellar — sign in Freighter…');
+      const contentHash = new Uint8Array(await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(JSON.stringify({ title, description, category, level, language, tags })),
+      ));
       const txHash = await registerCourseOnChain({
         callerAddress:  address,
         courseId,
         price:          usdcToStroops(price),
         tokenAddress:   USDC_ADDRESS,
+        contentHash,
+        categories:     [category, ...tags],
       });
 
       // 3. Submit for review
