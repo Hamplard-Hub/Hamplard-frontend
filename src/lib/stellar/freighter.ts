@@ -23,15 +23,11 @@ export async function signTx(xdr: string, networkPassphrase: string): Promise<st
 }
 
 export async function signNonce(nonce: string, networkPassphrase: string): Promise<string> {
-  const { TransactionBuilder, BASE_FEE, Operation } = await import('@stellar/stellar-sdk');
+  const { TransactionBuilder, BASE_FEE, Operation, Account } = await import('@stellar/stellar-sdk');
   const address = await getUserAddress();
-  const dummy = {
-    accountId: () => address,
-    sequenceNumber: () => '0',
-    incrementSequenceNumber: () => {},
-  } as any;
+  const account = new Account(address);
 
-  const tx = new TransactionBuilder(dummy, { fee: BASE_FEE, networkPassphrase })
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase })
     .addOperation(Operation.manageData({ name: 'hamplard_nonce', value: Buffer.from(nonce) }))
     .setTimeout(30)
     .build();

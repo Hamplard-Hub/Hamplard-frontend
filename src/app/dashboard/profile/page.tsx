@@ -57,8 +57,8 @@ export default function ProfilePage() {
       updateUser({ name: updated.name, email: updated.email });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch (e: any) {
-      setError(e?.message ?? 'Failed to save profile');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to save profile');
     } finally {
       setSaving(false);
     }

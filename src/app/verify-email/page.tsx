@@ -26,9 +26,14 @@ function VerifyEmailContent() {
 
     authApi.verifyEmail({ token })
       .then(() => setState('success'))
-      .catch((error: any) => {
-        const status = error?.response?.status;
-        const message: string = error?.response?.data?.message ?? '';
+      .catch((error: unknown) => {
+        const response = (
+          error as
+            | { response?: { status?: number; data?: { message?: string } } }
+            | null
+        )?.response;
+        const status = response?.status;
+        const message: string = response?.data?.message ?? '';
         if (status === 410 || /expired/i.test(message)) {
           setState('expired');
         } else {

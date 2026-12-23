@@ -1,13 +1,14 @@
 import { apiClient } from './client';
-import { apiClient } from "./client";
 import { getApiUrl } from "./config";
 import type {
   Achievement,
   Announcement,
+  ApiMessage,
   ApiResponse,
   Bundle,
   Category,
   Certificate,
+  CertificateVerification,
   Conversation,
   Course,
   CourseModule,
@@ -17,27 +18,26 @@ import type {
   Instructor,
   InstructorProfile,
   InstructorSort,
+  InstructorStats,
   LeaderboardPeriod,
   LeaderboardResponse,
   Lesson,
+  LessonStep,
   LessonType,
   LiveSession,
   LiveSessionRecording,
   MessageAttachment,
   Notification,
   PaginatedResponse,
+  PromoCode,
   Review,
   SavedPaymentMethod,
-  CourseModule,
   ShowcaseProject,
   ShowcaseComment,
+  StudentAssignment,
   StudentDetail,
   StudentEnrollmentRow,
   SubmitShowcasePayload,
-  Instructor,
-  InstructorProfile,
-  InstructorSort,
-  Review,
   User,
 } from '@/types';
 import {
@@ -111,28 +111,28 @@ export const authApi = {
     return data.data;
   },
   requestPasswordReset: async (payload: { email: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/forgot-password",
       payload,
     );
     return data.data;
   },
   resetPassword: async (payload: { token: string; password: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/reset-password",
       payload,
     );
     return data.data;
   },
   verifyEmail: async (payload: { token: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/verify-email",
       payload,
     );
     return data.data;
   },
   resendVerificationEmail: async (payload: { email: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/resend-verification",
       payload,
     );
@@ -499,7 +499,7 @@ export const lessonsApi = {
     resourceUrl?: string;
     position: number;
     isFree?: boolean;
-    steps?: any[];
+    steps?: LessonStep[];
   }) => {
     const { data } = await apiClient.post("/lessons", payload);
     return data.data;
@@ -548,7 +548,7 @@ export const assignmentsApi = {
     return data.data;
   },
 
-  listForCurrentStudent: async (): Promise<any[]> => {
+  listForCurrentStudent: async (): Promise<StudentAssignment[]> => {
     const { data } = await apiClient.get('/assignments/student/my');
     return data.data;
   },
@@ -628,8 +628,10 @@ export const certificatesApi = {
     return data.data;
   },
 
-  verify: async (id: string) => {
-    const { data } = await apiClient.get(`/certificates/verify/${id}`);
+  verify: async (id: string): Promise<CertificateVerification> => {
+    const { data } = await apiClient.get<ApiResponse<CertificateVerification>>(
+      `/certificates/verify/${id}`,
+    );
     return data.data;
   },
 
@@ -904,8 +906,10 @@ export const usersApi = {
   deleteAccount: async (password: string): Promise<void> => {
     await apiClient.delete('/users/me', { data: { password } });
   },
-  getInstructorStats: async () => {
-    const { data } = await apiClient.get("/users/me/instructor-stats");
+  getInstructorStats: async (): Promise<InstructorStats> => {
+    const { data } = await apiClient.get<ApiResponse<InstructorStats>>(
+      "/users/me/instructor-stats",
+    );
     return data.data;
   },
   requestDataExport: async (): Promise<{ message: string; downloadUrl?: string }> => {
@@ -1037,8 +1041,8 @@ export const promoCodesApi = {
   getMy: async (params?: {
     page?: number;
     limit?: number;
-  }): Promise<PaginatedResponse<any>> => {
-    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<any>>>(
+  }): Promise<PaginatedResponse<PromoCode>> => {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<PromoCode>>>(
       "/promo-codes/my",
       { params },
     );

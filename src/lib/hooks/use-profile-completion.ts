@@ -69,7 +69,7 @@ export function useProfileCompletion(user: User | null, role: UserRole = 'STUDEN
         key: 'payout',
         label: 'Payout method',
         href: '/dashboard/instructor/payouts',
-        completed: !!(user as any).payoutMethod,
+        completed: !!user.payoutMethod,
       });
     }
 

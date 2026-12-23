@@ -9,6 +9,21 @@ import { twoFactorCodeSchema } from '@/lib/validations/two-factor';
 
 type SetupStep = 'inactive' | 'qr-code' | 'verify' | 'backup-codes' | 'error';
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const data = (error as { response?: { data?: unknown } }).response?.data;
+    if (typeof data === 'object' && data !== null) {
+      const message = (data as { message?: unknown; error?: unknown }).message;
+      const errorValue = (data as { error?: unknown }).error;
+      if (typeof message === 'string' && message) return message;
+      if (typeof errorValue === 'string' && errorValue) return errorValue;
+    }
+  }
+  const issues = (error as { errors?: Array<{ message?: string }> } | null)?.errors;
+  if (issues?.[0]?.message) return issues[0].message;
+  return fallback;
+}
+
 export function TwoFactorSetup() {
   const toast = useToastContext();
   const [step, setStep] = useState<SetupStep>('inactive');
@@ -26,10 +41,10 @@ export function TwoFactorSetup() {
       const result = await twoFactorApi.setupInitiate();
       setQrCode(result.qrCode);
       setStep('qr-code');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error({
         title: 'Error',
-        description: error?.response?.data?.message || 'Failed to initiate 2FA setup',
+        description: getErrorMessage(error, 'Failed to initiate 2FA setup'),
       });
       setStep('error');
     } finally {
@@ -43,8 +58,8 @@ export function TwoFactorSetup() {
     // Validate code format
     try {
       twoFactorCodeSchema.parse({ code });
-    } catch (err: any) {
-      setCodeError(err.errors?.[0]?.message || 'Invalid code format');
+    } catch (err: unknown) {
+      setCodeError(getErrorMessage(err, 'Invalid code format'));
       return;
     }
 
@@ -57,8 +72,8 @@ export function TwoFactorSetup() {
         title: 'Two-Factor Authentication Enabled',
         description: 'Your account is now more secure.',
       });
-    } catch (error: any) {
-      const message = error?.response?.data?.message || 'Invalid code. Please try again.';
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'Invalid code. Please try again.');
       setCodeError(message);
       toast.error({
         title: 'Verification Failed',
@@ -83,8 +98,8 @@ export function TwoFactorSetup() {
         title: 'Two-Factor Authentication Disabled',
         description: 'Your account is now accessible with password only.',
       });
-    } catch (error: any) {
-      const message = error?.response?.data?.message || 'Invalid code. Please try again.';
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'Invalid code. Please try again.');
       toast.error({
         title: 'Error',
         description: message,

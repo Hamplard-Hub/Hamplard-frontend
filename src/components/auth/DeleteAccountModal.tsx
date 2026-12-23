@@ -87,8 +87,13 @@ export default function DeleteAccountModal({ open, onClose }: DeleteAccountModal
     try {
       await deleteAccount(password);
       setStep(3);
-    } catch (error: any) {
-      const message = error?.response?.data?.message ?? error?.response?.data?.error;
+    } catch (error: unknown) {
+      const response = (
+        error as
+          | { response?: { data?: { message?: string; error?: string } } }
+          | null
+      )?.response;
+      const message = response?.data?.message ?? response?.data?.error;
       setFormError(typeof message === 'string' ? message : 'We could not delete your account. Check your password and try again.');
     }
   };

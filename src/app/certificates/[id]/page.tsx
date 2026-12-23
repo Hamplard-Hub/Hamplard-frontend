@@ -4,6 +4,7 @@ import { formatDate, shortAddress } from '@/lib/utils';
 import { Award, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { SocialShare } from '@/components/ui/SocialShare';
+import type { CertificateVerification } from '@/types';
 
 const DEFAULT_OG_IMAGE = '/hamplard-og.svg';
 
@@ -65,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CertificateVerifyPage({ params }: Props) {
-  let result: any = null;
+  let result: CertificateVerification | null = null;
   let error = false;
 
   try {

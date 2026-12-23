@@ -30,16 +30,17 @@ export function TwoFactorLogin({ onVerify, onCancel, isLoading = false }: TwoFac
       } else {
         twoFactorCodeSchema.parse({ code });
       }
-    } catch (err: any) {
-      setError(err.errors?.[0]?.message || err.message || 'Invalid code format');
+    } catch (err: unknown) {
+      const issues = (err as { errors?: Array<{ message?: string }> } | null)?.errors;
+      setError(issues?.[0]?.message || (err instanceof Error ? err.message : 'Invalid code format'));
       return;
     }
 
     setIsSubmitting(true);
     try {
       await onVerify(code);
-    } catch (err: any) {
-      setError(err.message || 'Verification failed. Please try again.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Verification failed. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

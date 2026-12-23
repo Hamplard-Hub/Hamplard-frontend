@@ -57,8 +57,8 @@ export default function CourseDetailPage() {
       });
 
       router.push(`/dashboard/courses/${id}/learn`);
-    } catch (err: any) {
-      setError(err?.message ?? 'Enrollment failed. Please try again.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Enrollment failed. Please try again.');
     } finally {
       setEnrolling(false);
       setTxStep('');
