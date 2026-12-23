@@ -15,7 +15,7 @@ interface CartStore {
   addItems: (courses: Course[]) => number;
   removeItem: (courseId: string) => void;
   clearCart: () => void;
-  /** Returns total price in cents (integer) */
+  /** Returns total price in integer minor units (cents); format with `formatMoney`. */
   getTotalPrice: () => number;
   getItemCount: () => number;
 }

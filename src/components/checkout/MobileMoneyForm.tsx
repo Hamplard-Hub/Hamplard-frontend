@@ -10,7 +10,7 @@ import {
   type MobileMoneyProvider,
 } from '@/lib/api/services';
 import { cn } from '@/lib/utils';
-import { centsToDisplay } from '@/lib/utils/money';
+import { formatMoney } from '@/lib/utils/money';
 
 const COUNTRIES = [
   { code: 'NG', name: 'Nigeria', callingCode: '+234' },
@@ -158,7 +158,7 @@ export function MobileMoneyForm({
             <LoaderCircle className="h-6 w-6 animate-spin text-hamplard-primary" aria-hidden="true" />
             <h2 className="mt-3 text-base font-semibold text-ink-900">Confirm on your phone</h2>
             <p className="mt-1 text-sm text-ink-700">
-              Approve the {centsToDisplay(amount)} payment request sent to your phone. We&apos;ll
+              Approve the {formatMoney(amount)} payment request sent to your phone. We&apos;ll
               update this page when it&apos;s confirmed.
             </p>
             {error && <p className="mt-3 text-sm text-rose-700">{error}</p>}
@@ -239,7 +239,7 @@ export function MobileMoneyForm({
         onClick={startPayment}
         icon={<Smartphone className="h-4 w-4" aria-hidden="true" />}
       >
-        Pay {centsToDisplay(amount)}
+        Pay {formatMoney(amount)}
       </Button>
 
       {status === 'timed_out' && (

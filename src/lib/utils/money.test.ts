@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   priceInCents,
-  centsToDisplay,
+  formatMoney,
   calculateTotal,
   applyDiscount,
   percentOf,
@@ -36,36 +36,36 @@ describe('money utilities', () => {
     });
   });
 
-  describe('centsToDisplay', () => {
+  describe('formatMoney', () => {
     it('converts cents to display string', () => {
-      expect(centsToDisplay(1999)).toBe('$19.99');
-      expect(centsToDisplay(99)).toBe('$0.99');
-      expect(centsToDisplay(10000)).toBe('$100.00');
+      expect(formatMoney(1999)).toBe('$19.99');
+      expect(formatMoney(99)).toBe('$0.99');
+      expect(formatMoney(10000)).toBe('$100.00');
     });
 
     it('handles zero', () => {
-      expect(centsToDisplay(0)).toBe('$0.00');
+      expect(formatMoney(0)).toBe('$0.00');
     });
 
     it('handles negative values with minus sign', () => {
-      expect(centsToDisplay(-1999)).toBe('$-19.99');
+      expect(formatMoney(-1999)).toBe('-$19.99');
     });
 
     it('always shows two decimal places', () => {
-      expect(centsToDisplay(1)).toBe('$0.01');
-      expect(centsToDisplay(1000)).toBe('$10.00');
+      expect(formatMoney(1)).toBe('$0.01');
+      expect(formatMoney(1000)).toBe('$10.00');
     });
   });
 
   describe('calculateTotal', () => {
     it('sums multiple prices without floating-point errors', () => {
       const total = calculateTotal(19.99, 29.99, 9.99);
-      expect(centsToDisplay(total)).toBe('$59.97');
+      expect(formatMoney(total)).toBe('$59.97');
     });
 
     it('handles mixed number and string inputs', () => {
       const total = calculateTotal(19.99, '29.99', 9.99);
-      expect(centsToDisplay(total)).toBe('$59.97');
+      expect(formatMoney(total)).toBe('$59.97');
     });
 
     it('returns zero for empty list', () => {
@@ -74,7 +74,7 @@ describe('money utilities', () => {
 
     it('handles negative values', () => {
       const total = calculateTotal(50, -10, 5);
-      expect(centsToDisplay(total)).toBe('$45.00');
+      expect(formatMoney(total)).toBe('$45.00');
     });
   });
 
@@ -117,7 +117,7 @@ describe('money utilities', () => {
     it('rounds correctly for 2.5% platform fee', () => {
       const subtotal = priceInCents(79.99);
       const fee = percentOf(subtotal, 2.5);
-      expect(centsToDisplay(fee)).toBe('$2.00');
+      expect(formatMoney(fee)).toBe('$2.00');
     });
 
     it('handles fractional percentages', () => {
@@ -187,7 +187,7 @@ describe('money utilities', () => {
       const subtotal = priceInCents(79.99);
       const fee = percentOf(subtotal, 2.5); // 200
       const discount = percentDiscount(subtotal, 10); // 800
-      expect(centsToDisplay(applyDiscount(subtotal + fee, discount))).toBe('$73.99');
+      expect(formatMoney(applyDiscount(subtotal + fee, discount))).toBe('$73.99');
     });
   });
 
@@ -200,7 +200,7 @@ describe('money utilities', () => {
 
       const finalTotal = applyDiscount(totalBeforeDiscount, largePromo);
       expect(finalTotal).toBe(0);
-      expect(centsToDisplay(finalTotal)).toBe('$0.00');
+      expect(formatMoney(finalTotal)).toBe('$0.00');
     });
 
     it('clamps discount at subtotal + fee sum', () => {

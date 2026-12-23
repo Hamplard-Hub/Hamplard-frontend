@@ -10,7 +10,7 @@ import { OrderReview } from '@/components/checkout/OrderReview';
 import { ConfirmationStep } from '@/components/checkout/ConfirmationStep';
 import { useCartStore, type CartItem } from '@/lib/hooks/use-cart-store';
 import { useCreateOrder } from '@/lib/hooks/use-orders';
-import { centsToDisplay, percentOf, applyDiscount, priceInCents } from '@/lib/utils/money';
+import { formatMoney, percentOf, applyDiscount, priceInCents } from '@/lib/utils/money';
 import type { PaymentMethod } from '@stripe/stripe-js';
 
 export function CheckoutContent() {
@@ -179,7 +179,7 @@ export function CheckoutContent() {
                   <li key={item.courseId} className="flex items-start justify-between gap-3">
                     <span className="text-sm text-[var(--color-text-body)]">{item.course.title}</span>
                     <span className="shrink-0 text-sm font-medium text-[var(--color-text-heading)]">
-                      {centsToDisplay(priceInCents(item.course.price))} USDC
+                      {formatMoney(priceInCents(item.course.price))} USDC
                     </span>
                   </li>
                 ))}
@@ -188,16 +188,16 @@ export function CheckoutContent() {
               <div className="mt-4 space-y-2 text-sm text-[var(--color-text-muted)]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>{centsToDisplay(subtotalCents)} USDC</span>
+                  <span>{formatMoney(subtotalCents)} USDC</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Platform fee (2.5%)</span>
-                  <span>{centsToDisplay(platformFeeCents)} USDC</span>
+                  <span>{formatMoney(platformFeeCents)} USDC</span>
                 </div>
                 {promoCents > 0 && (
                   <div className="flex justify-between text-leaf-700">
                     <span>Discount</span>
-                    <span>-{centsToDisplay(promoCents)} USDC</span>
+                    <span>-{formatMoney(promoCents)} USDC</span>
                   </div>
                 )}
               </div>
@@ -205,7 +205,7 @@ export function CheckoutContent() {
               <div className="mt-4 flex items-center justify-between border-t border-ink-200 pt-4">
                 <span className="text-base font-semibold text-[var(--color-text-heading)]">Total</span>
                 <span className="text-xl font-bold text-hamplard-primary">
-                  {centsToDisplay(totalCents)} USDC
+                  {formatMoney(totalCents)} USDC
                 </span>
               </div>
             </div>

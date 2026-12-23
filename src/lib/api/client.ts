@@ -1,7 +1,7 @@
 // lib/api/client.ts
 import axios, { AxiosError } from 'axios';
 import { getApiUrl } from './config';
-import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { getAuthToken, useAuthStore } from '@/lib/hooks/use-auth-store';
 
 const baseURL = getApiUrl();
 
@@ -13,10 +13,8 @@ export const apiClient = axios.create({
 
 // ─── Request interceptor: attach auth token ───────────────────────────────
 apiClient.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('hamplard_token');
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-  }
+  const token = getAuthToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 

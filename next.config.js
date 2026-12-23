@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 
 // ---------------------------------------------------------------------------
+// Environment validation — fails the production build when required public
+// env vars (contract id, network, RPC URL) are missing or placeholders.
+// ---------------------------------------------------------------------------
+
+const { validatePublicEnv } = require('./env');
+
+validatePublicEnv();
+
+// ---------------------------------------------------------------------------
 // Bundle Analyzer
 // ---------------------------------------------------------------------------
 

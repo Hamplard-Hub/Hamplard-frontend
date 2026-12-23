@@ -8,7 +8,7 @@ import { ShoppingBag, ArrowRight, Loader2, AlertCircle, Heart } from 'lucide-rea
 import { useCartStore } from '@/lib/hooks/use-cart-store';
 import { promoCodesApi } from '@/lib/api/services';
 import { Button } from '@/components/ui/Button';
-import { formatUsdc } from '@/lib/utils';
+import { applyDiscount, formatMoney, percentOf, priceInCents } from '@/lib/utils/money';
 import { CheckoutErrorBoundary } from '@/components/cart/CheckoutErrorBoundary';
 
 interface AppliedPromo {
@@ -30,12 +30,18 @@ function CartPageContent() {
   const subtotal = getTotalPrice();
   const itemCount = items.length;
 
+  // Amounts are integer cents. FIXED promo values come from the API in
+  // dollars, so convert them before comparing with the subtotal.
   const discountAmount = appliedPromo
-    ? appliedPromo.discountType === 'PERCENTAGE'
-      ? (subtotal * appliedPromo.discountValue) / 100
-      : Math.min(appliedPromo.discountValue, subtotal)
+    ? Math.min(
+        appliedPromo.discountType === 'PERCENTAGE'
+          ? percentOf(subtotal, appliedPromo.discountValue)
+          : priceInCents(appliedPromo.discountValue),
+        // Cap discounts at the subtotal so finalPrice never goes negative
+        subtotal,
+      )
     : 0;
-  const finalPrice = Math.max(0, subtotal - discountAmount);
+  const finalPrice = applyDiscount(subtotal, discountAmount);
 
   const handleCheckout = () => {
     setIsCheckingOut(true);
@@ -157,7 +163,7 @@ function CartPageContent() {
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-bold text-hamplard-primary">
-                            {formatUsdc(item.course.price)}
+                            {formatMoney(priceInCents(item.course.price))}
                           </p>
                         </div>
                       </div>
@@ -217,7 +223,7 @@ function CartPageContent() {
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-bold text-ink-900">
-                            {formatUsdc(item.course.price)}
+                            {formatMoney(priceInCents(item.course.price))}
                           </p>
                         </div>
                       </div>
@@ -290,7 +296,7 @@ function CartPageContent() {
                         Promo: <code className="font-mono">{appliedPromo.code}</code>
                       </p>
                       <p className="text-xs text-emerald-700 mt-1">
-                        -{formatUsdc(discountAmount)}
+                        -{formatMoney(discountAmount)}
                       </p>
                     </div>
                     <button
@@ -306,12 +312,12 @@ function CartPageContent() {
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-ink-600">Subtotal</span>
-                    <span className="font-semibold text-ink-900">{formatUsdc(subtotal)}</span>
+                    <span className="font-semibold text-ink-900">{formatMoney(subtotal)}</span>
                   </div>
                   {appliedPromo && (
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-emerald-700">Discount</span>
-                      <span className="font-semibold text-emerald-700">-{formatUsdc(discountAmount)}</span>
+                      <span className="font-semibold text-emerald-700">-{formatMoney(discountAmount)}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between text-sm">
@@ -321,7 +327,7 @@ function CartPageContent() {
                   <div className="pt-3 border-t border-ink-200">
                     <div className="flex items-center justify-between">
                       <span className="text-base font-semibold text-ink-900">Total</span>
-                      <span className="text-xl font-bold text-hamplard-primary">{formatUsdc(finalPrice)}</span>
+                      <span className="text-xl font-bold text-hamplard-primary">{formatMoney(finalPrice)}</span>
                     </div>
                   </div>
                 </div>

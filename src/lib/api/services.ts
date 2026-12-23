@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { getApiUrl } from "./config";
+import { getAuthToken } from "@/lib/hooks/use-auth-store";
 import type {
   Achievement,
   Announcement,
@@ -1055,10 +1056,7 @@ export const uploadsApi = {
     const form = new FormData();
     form.append("file", file);
 
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("hamplard_token")
-        : null;
+    const token = getAuthToken();
 
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();

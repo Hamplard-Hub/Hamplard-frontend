@@ -170,3 +170,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 }));
+
+/**
+ * Returns the current session token, or null when signed out.
+ *
+ * Prefers the in-memory value and falls back to the persisted copy so
+ * requests made before `rehydrate()` finishes are still authenticated.
+ */
+export function getAuthToken(): string | null {
+  return useAuthStore.getState().token ?? readStoredSession().token;
+}
