@@ -7,6 +7,7 @@ import { ShoppingBag, Minus, Percent, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCartStore } from '@/lib/hooks/use-cart-store';
 import { formatUsdc, cn } from '@/lib/utils';
+import { applyDiscount, centsToDisplay, percentDiscount, percentOf } from '@/lib/utils/money';
 
 interface OrderReviewProps {
   onNext: (discount: number) => void;
@@ -19,11 +20,11 @@ export function OrderReview({ onNext }: OrderReviewProps) {
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
 
+  // All amounts are in cents (minor units); getTotalPrice() already returns cents.
   const subtotal = getTotalPrice();
-  // Platform fee and discount use decimal arithmetic (formatUsdc handles toFixed(2))
-  const platformFee = subtotal * 0.025; // 2.5% platform fee
-  const discount = promoApplied ? subtotal * 0.1 : 0; // 10% promo discount
-  const total = subtotal + platformFee - discount;
+  const platformFee = percentOf(subtotal, 2.5); // 2.5% platform fee
+  const discount = promoApplied ? percentDiscount(subtotal, 10) : 0; // 10% promo discount
+  const total = applyDiscount(subtotal + platformFee, discount);
 
   const handleApplyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
@@ -219,12 +220,12 @@ export function OrderReview({ onNext }: OrderReviewProps) {
               <dt className="text-ink-600">
                 Subtotal ({items.length} course{items.length === 1 ? '' : 's'})
               </dt>
-              <dd className="font-medium text-ink-900">{formatUsdc(subtotal)}</dd>
+              <dd className="font-medium text-ink-900">{centsToDisplay(subtotal)}</dd>
             </div>
 
             <div className="flex items-center justify-between text-sm">
               <dt className="text-ink-600">Platform fee (2.5%)</dt>
-              <dd className="font-medium text-ink-900">{formatUsdc(platformFee)}</dd>
+              <dd className="font-medium text-ink-900">{centsToDisplay(platformFee)}</dd>
             </div>
 
             {promoApplied && (
@@ -233,7 +234,7 @@ export function OrderReview({ onNext }: OrderReviewProps) {
                   <Percent className="h-3.5 w-3.5" />
                   Discount (10%)
                 </dt>
-                <dd className="font-medium text-leaf-700">-{formatUsdc(discount)}</dd>
+                <dd className="font-medium text-leaf-700">-{centsToDisplay(discount)}</dd>
               </div>
             )}
           </dl>
@@ -241,7 +242,7 @@ export function OrderReview({ onNext }: OrderReviewProps) {
           <div className="mt-4 border-t border-ink-200 pt-4">
             <div className="flex items-center justify-between">
               <span className="text-base font-semibold text-ink-900">Total</span>
-              <span className="text-xl font-bold text-hamplard-primary">{formatUsdc(total)}</span>
+              <span className="text-xl font-bold text-hamplard-primary">{centsToDisplay(total)}</span>
             </div>
             <p className="mt-1 text-[11px] text-ink-400">
               All prices in USDC

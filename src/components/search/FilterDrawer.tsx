@@ -5,17 +5,19 @@ import { FilterPanel } from './FilterPanel';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { useSearchStore } from '@/lib/hooks/use-search-store';
-import type { Course } from '@/types';
+import type { Category, Course } from '@/types';
 
 interface FilterDrawerProps {
   open: boolean;
   onClose: () => void;
   courses: Course[];
+  /** Categories loaded from the API (falls back to those in `courses`). */
+  categories?: Category[];
   /** Number of results the current filters resolve to, shown on the apply button. */
   resultCount: number;
 }
 
-export function FilterDrawer({ open, onClose, courses, resultCount }: FilterDrawerProps) {
+export function FilterDrawer({ open, onClose, courses, categories, resultCount }: FilterDrawerProps) {
   const clearFilters = useSearchStore((s) => s.clearFilters);
 
   return (
@@ -28,7 +30,7 @@ export function FilterDrawer({ open, onClose, courses, resultCount }: FilterDraw
       className="lg:hidden"
     >
       <div className="flex-1 overflow-y-auto px-4 py-6">
-        <FilterPanel courses={courses} />
+        <FilterPanel courses={courses} categories={categories} />
       </div>
 
       <div className="flex items-center gap-3 border-t border-ink-100 px-4 py-4">

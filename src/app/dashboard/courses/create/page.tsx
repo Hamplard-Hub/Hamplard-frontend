@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, AlertCircle, Upload } from 'lucide-react';
 import { registerCourseOnChain } from '@/lib/stellar/contract';
+import { getContractErrorMessage } from '@/lib/stellar/errors';
 import { coursesApi, uploadsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
@@ -108,7 +109,7 @@ export default function CreateCoursePage() {
 
       router.push(`/dashboard/instructor`);
     } catch (err: unknown) {
-      setError(getErrorMessage(err));
+      setError(getContractErrorMessage(err, { fallback: getErrorMessage(err) }));
     } finally {
       setLoading(false);
       setTxStep('');

@@ -8,6 +8,7 @@ import {
   ArrowLeft, Clock, Users, BookOpen, Award,
   Loader2, CheckCircle2, Lock,
 } from 'lucide-react';
+import { getContractErrorMessage } from '@/lib/stellar/errors';
 import {
   coursesApi,
   enrollmentsApi,
@@ -117,7 +118,9 @@ export default function CourseDetailPage() {
       // registerEnrollment sets its own error after the payment is confirmed.
       // Only set a generic error here when signing itself failed (no txHash yet).
       if (!txHash) {
-        setError(getErrorMessage(err, 'Enrollment failed. Please try again.'));
+        setError(getContractErrorMessage(err, {
+          fallback: getErrorMessage(err, 'Enrollment failed. Please try again.'),
+        }));
       }
     } finally {
       setEnrolling(false);

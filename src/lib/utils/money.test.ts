@@ -5,6 +5,8 @@ import {
   calculateTotal,
   applyDiscount,
   percentOf,
+  percentDiscount,
+  fixedDiscount,
 } from './money';
 
 describe('money utilities', () => {
@@ -119,14 +121,73 @@ describe('money utilities', () => {
     });
 
     it('handles fractional percentages', () => {
-      const amount = priceInCents(1000);
+      const amount = priceInCents(1000); // 100000 cents
       const percent = percentOf(amount, 0.5); // 0.5%
-      expect(percent).toBe(5000); // $50 in cents
+      expect(percent).toBe(500); // $5 in cents
     });
 
     it('handles zero', () => {
       expect(percentOf(0, 10)).toBe(0);
       expect(percentOf(1000, 0)).toBe(0);
+    });
+
+    it('rounds half-up on minor units', () => {
+      expect(percentOf(50, 1)).toBe(1); // 0.5 cents -> 1
+      expect(percentOf(149, 1)).toBe(1); // 1.49 cents -> 1
+      expect(percentOf(150, 1)).toBe(2); // 1.5 cents -> 2
+      expect(percentOf(7999, 2.5)).toBe(200); // 199.975 cents -> 200
+    });
+  });
+
+  describe('percentDiscount', () => {
+    it('applies a percent promo on minor units', () => {
+      expect(percentDiscount(priceInCents(50), 10)).toBe(500); // $5.00
+      expect(percentDiscount(priceInCents(100), 25)).toBe(2500); // $25.00
+    });
+
+    it('rounds half-up to the nearest cent', () => {
+      expect(percentDiscount(7999, 10)).toBe(800); // 799.9 -> 800
+      expect(percentDiscount(1005, 10)).toBe(101); // 100.5 -> 101
+      expect(percentDiscount(1004, 10)).toBe(100); // 100.4 -> 100
+    });
+
+    it('clamps the percentage to 0-100', () => {
+      expect(percentDiscount(1000, 150)).toBe(1000);
+      expect(percentDiscount(1000, -10)).toBe(0);
+    });
+
+    it('handles zero', () => {
+      expect(percentDiscount(0, 10)).toBe(0);
+      expect(percentDiscount(1000, 0)).toBe(0);
+    });
+  });
+
+  describe('fixedDiscount', () => {
+    it('returns the fixed amount in cents', () => {
+      expect(fixedDiscount(priceInCents(50), priceInCents(5))).toBe(500);
+    });
+
+    it('rounds fractional cents half-up', () => {
+      expect(fixedDiscount(1000, 99.5)).toBe(100);
+      expect(fixedDiscount(1000, 99.4)).toBe(99);
+    });
+
+    it('never exceeds the subtotal', () => {
+      expect(fixedDiscount(300, 500)).toBe(300);
+    });
+
+    it('never goes negative', () => {
+      expect(fixedDiscount(1000, -200)).toBe(0);
+      expect(fixedDiscount(-100, 200)).toBe(0);
+    });
+  });
+
+  describe('integration: promo discount at checkout', () => {
+    it('applies a 10% promo to subtotal + fee', () => {
+      const subtotal = priceInCents(79.99);
+      const fee = percentOf(subtotal, 2.5); // 200
+      const discount = percentDiscount(subtotal, 10); // 800
+      expect(centsToDisplay(applyDiscount(subtotal + fee, discount))).toBe('$73.99');
     });
   });
 

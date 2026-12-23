@@ -11,7 +11,7 @@ import {
   type PriceRange,
 } from '@/lib/hooks/use-search-store';
 import { cn } from '@/lib/utils';
-import type { Course } from '@/types';
+import type { Category, Course } from '@/types';
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'relevance', label: 'Most Relevant' },
@@ -193,12 +193,14 @@ function PriceRangeSlider({ value, onChange }: PriceRangeSliderProps) {
 
 interface FilterPanelProps {
   courses: Course[];
+  /** Categories with course counts from the API; derived from `courses` when omitted. */
+  categories?: Category[];
   /** Hide the sort control (e.g. when sort lives elsewhere on the page). */
   showSort?: boolean;
   className?: string;
 }
 
-export function FilterPanel({ courses, showSort = true, className }: FilterPanelProps) {
+export function FilterPanel({ courses, categories: apiCategories, showSort = true, className }: FilterPanelProps) {
   const {
     sortBy,
     setSortBy,
@@ -214,11 +216,15 @@ export function FilterPanel({ courses, showSort = true, className }: FilterPanel
     setMinRating,
   } = useSearchStore();
 
-  const categories = Array.from(new Set(courses.map((c) => c.category)));
+  const categories = apiCategories
+    ? apiCategories.map((c) => c.name)
+    : Array.from(new Set(courses.map((c) => c.category)));
   const levels = Array.from(new Set(courses.map((c) => c.level)));
 
   const countByCategory = (category: string) =>
-    courses.filter((c) => c.category === category).length;
+    apiCategories
+      ? apiCategories.find((c) => c.name === category)?.count ?? 0
+      : courses.filter((c) => c.category === category).length;
   const countByLevel = (level: string) => courses.filter((c) => c.level === level).length;
   const countByDuration = (bucket: string) =>
     courses.filter((c) => durationToBucket(c.totalDuration) === bucket).length;
