@@ -89,7 +89,7 @@ export default function TermsPage() {
             <section id="overview" className="scroll-mt-24">
               <h2 className="text-2xl font-semibold text-[#26215C]">Overview</h2>
               <p className="text-[#5A5578]">
-                Welcome to Hamplard. These Terms of Service ("Terms") govern your access to and use of the Hamplard platform, website, and services (collectively, the "Service"). By accessing or using Hamplard, you agree to be bound by these Terms. If you do not agree to any part of these Terms, you may not use the Service.
+                Welcome to Hamplard. These Terms of Service (&quot;Terms&quot;) govern your access to and use of the Hamplard platform, website, and services (collectively, the &quot;Service&quot;). By accessing or using Hamplard, you agree to be bound by these Terms. If you do not agree to any part of these Terms, you may not use the Service.
               </p>
               <p className="text-[#5A5578]">
                 Hamplard is an online learning platform that provides vocational courses in tailoring, makeup artistry, baking, photography, and other practical skills to learners across Africa.

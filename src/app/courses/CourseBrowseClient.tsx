@@ -352,7 +352,7 @@ export function CourseBrowseClient() {
 
                 {!hasMore && !loadingMore && (
                   <p className="text-center text-sm text-ink-400 py-10 select-none">
-                    You've seen all courses
+                    You&apos;ve seen all courses
                   </p>
                 )}
 
