@@ -195,7 +195,16 @@ export async function getStorageUsage(): Promise<OfflineStorageUsage> {
   }
 }
 
-/** Formats a byte count for display (e.g. `12.4 MB`). */
+/**
+ * Formats a byte count for display (e.g. `12.4 MB`).
+ *
+ * - Bytes are always whole numbers.
+ * - Megabytes below 100 keep one decimal so typical lesson sizes stay
+ *   precise (`12.5 MB` rather than `13 MB`); larger values are rounded.
+ * - Other units keep one decimal below 10 and are rounded above that.
+ *
+ * A trailing `.0` is always stripped (`12.0 MB` → `12 MB`).
+ */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];

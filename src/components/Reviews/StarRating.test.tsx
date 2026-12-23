@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import StarRatingSelector from './StarRating';
 
 describe('StarRating', () => {
@@ -209,6 +209,69 @@ describe('StarRating', () => {
       fireEvent.click(fifthStar);
       
       expect(screen.getByText(/5\.0/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('Props', () => {
+    it('does not render hardcoded demo course copy', () => {
+      render(<StarRatingSelector />);
+      expect(screen.queryByText(/Advanced React Patterns/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sarah Chen/i)).not.toBeInTheDocument();
+    });
+
+    it('renders course metadata from props', () => {
+      render(
+        <StarRatingSelector
+          course={{ title: 'Modern Tailoring', instructorName: 'Amina Adeleke', lessonCount: 18 }}
+        />
+      );
+      expect(screen.getByText('Modern Tailoring')).toBeInTheDocument();
+      expect(screen.getByText('By Amina Adeleke · 18 lessons')).toBeInTheDocument();
+    });
+
+    it('calls onChange with the selected and cleared rating', () => {
+      const onChange = vi.fn();
+      render(<StarRatingSelector onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('radio', { name: /4 stars/i }));
+      expect(onChange).toHaveBeenLastCalledWith(4);
+
+      fireEvent.click(screen.getByRole('button', { name: /clear rating/i }));
+      expect(onChange).toHaveBeenLastCalledWith(0);
+    });
+
+    it('respects a controlled value', () => {
+      const onChange = vi.fn();
+      render(<StarRatingSelector value={2} onChange={onChange} />);
+
+      expect(screen.getByRole('radio', { name: /2 stars/i })).toHaveAttribute('aria-checked', 'true');
+
+      fireEvent.click(screen.getByRole('radio', { name: /5 stars/i }));
+      expect(onChange).toHaveBeenCalledWith(5);
+      // Parent did not update `value`, so the selection stays at 2.
+      expect(screen.getByRole('radio', { name: /2 stars/i })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('starts from defaultValue when uncontrolled', () => {
+      render(<StarRatingSelector defaultValue={3} />);
+      expect(screen.getByRole('radio', { name: /3 stars/i })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('computes breakdown percentages from ratingCounts', () => {
+      render(<StarRatingSelector ratingCounts={[0, 0, 0, 1, 3]} />);
+      expect(screen.getByText('75%')).toBeInTheDocument();
+      expect(screen.getByText('25%')).toBeInTheDocument();
+    });
+  });
+
+  describe('Styling', () => {
+    it('uses Tailwind classes instead of inline styles', () => {
+      const { container } = render(
+        <StarRatingSelector course={{ title: 'Modern Tailoring' }} ratingCounts={[1, 2, 3, 4, 5]} />
+      );
+      expect(container.querySelectorAll('[style]')).toHaveLength(0);
+      expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+      expect(container.querySelector('[class*="dark:"]')).not.toBeNull();
     });
   });
 });
