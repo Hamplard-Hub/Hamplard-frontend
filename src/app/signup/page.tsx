@@ -139,12 +139,6 @@ export default function SignupPage() {
                 </div>
               )}
 
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#26215C]" htmlFor="name">
-                  Full name
-                </label>
-                <input
-                  id="name"
               <FormField id="name" label="Full name" error={errors.name}>
                 <Input
                   type="text"
@@ -152,15 +146,6 @@ export default function SignupPage() {
                   onChange={(event) => setValues((prev) => ({ ...prev, name: event.target.value }))}
                   onBlur={() => validate(values)}
                   placeholder="Your full name"
-                  aria-invalid={!!errors.name}
-                  aria-describedby={errors.name ? 'name-error' : undefined}
-                />
-                {errors.name && (
-                  <p id="name-error" className="mt-1 text-xs text-red-600">
-                    {errors.name}
-                  </p>
-                )}
-              </div>
                 />
               </FormField>
 
@@ -171,15 +156,6 @@ export default function SignupPage() {
                   onChange={(event) => setValues((prev) => ({ ...prev, email: event.target.value }))}
                   onBlur={() => validate(values)}
                   placeholder="you@example.com"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? 'email-error' : undefined}
-                />
-                {errors.email && (
-                  <p id="email-error" className="mt-1 text-xs text-red-600">
-                    {errors.email}
-                  </p>
-                )}
-              </div>
                 />
               </FormField>
 
@@ -190,15 +166,6 @@ export default function SignupPage() {
                   onChange={(event) => setValues((prev) => ({ ...prev, password: event.target.value }))}
                   onBlur={() => validate(values)}
                   placeholder="Create a password"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? 'password-error' : undefined}
-                />
-                {errors.password && (
-                  <p id="password-error" className="mt-1 text-xs text-red-600">
-                    {errors.password}
-                  </p>
-                )}
-              </div>
                 />
               </FormField>
 
@@ -209,15 +176,6 @@ export default function SignupPage() {
                   onChange={(event) => setValues((prev) => ({ ...prev, confirmPassword: event.target.value }))}
                   onBlur={() => validate(values)}
                   placeholder="Confirm your password"
-                  aria-invalid={!!errors.confirmPassword}
-                  aria-describedby={errors.confirmPassword ? 'confirmPassword-error' : undefined}
-                />
-                {errors.confirmPassword && (
-                  <p id="confirmPassword-error" className="mt-1 text-xs text-red-600">
-                    {errors.confirmPassword}
-                  </p>
-                )}
-              </div>
                 />
               </FormField>
 
@@ -225,7 +183,6 @@ export default function SignupPage() {
                 <input
                   id="acceptTerms"
                   type="checkbox"
-                  aria-invalid={!!errors.acceptTerms}
                   aria-invalid={errors.acceptTerms ? true : undefined}
                   aria-describedby={errors.acceptTerms ? 'acceptTerms-error' : undefined}
                   checked={values.acceptTerms}
@@ -240,11 +197,6 @@ export default function SignupPage() {
                   .
                 </span>
               </label>
-              {errors.acceptTerms && (
-                <p id="acceptTerms-error" className="text-xs text-red-600">
-                  {errors.acceptTerms}
-                </p>
-              )}
               <FieldError id="acceptTerms-error" className="mt-0">
                 {errors.acceptTerms}
               </FieldError>

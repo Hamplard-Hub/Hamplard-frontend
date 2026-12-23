@@ -121,6 +121,7 @@ function CartPageContent() {
                             alt={item.course.title}
                             width={128}
                             height={80}
+                            sizes="128px"
                             className="w-32 h-20 object-cover rounded-lg flex-shrink-0"
                           />
                         ) : (
@@ -182,6 +183,7 @@ function CartPageContent() {
                             alt={item.course.title}
                             width={128}
                             height={80}
+                            sizes="128px"
                             className="w-32 h-20 object-cover rounded-lg flex-shrink-0"
                           />
                         ) : (

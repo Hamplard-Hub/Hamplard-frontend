@@ -35,7 +35,7 @@ vi.mock('@/components/ui/ToastProvider', () => ({
 import { CurriculumBuilder } from '../CurriculumBuilder';
 import type { CourseModule } from '@/types';
 
-const module = (id: string, title: string, lessons: CourseModule['lessons'] = []): CourseModule => ({
+const createModule = (id: string, title: string, lessons: CourseModule['lessons'] = []): CourseModule => ({
   id,
   courseId: 'course-1',
   title,
@@ -58,11 +58,11 @@ const lesson = (id: string, title: string, moduleId: string) => ({
 });
 
 const MODULES: CourseModule[] = [
-  module('m1', 'Getting started', [
+  createModule('m1', 'Getting started', [
     lesson('l1', 'Welcome', 'm1'),
     lesson('l2', 'Setting up', 'm1'),
   ]),
-  module('m2', 'Advanced topics', []),
+  createModule('m2', 'Advanced topics', []),
 ];
 
 describe('CurriculumBuilder', () => {

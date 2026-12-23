@@ -173,6 +173,7 @@ function RelatedBundleCard({ bundle }: { bundle: BundleSummary }) {
           alt=""
           width={56}
           height={56}
+          sizes="56px"
           className="h-14 w-14 rounded-lg object-cover shrink-0"
         />
       )}

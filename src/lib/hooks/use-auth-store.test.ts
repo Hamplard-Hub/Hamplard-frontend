@@ -1,17 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-
-// ── Mock usersApi before importing the store ──────────────────────────────
-vi.mock('@/lib/api/services', () => ({
-  usersApi: {
-    getMe: vi.fn(),
-    deleteAccount: vi.fn(),
-  },
-}));
+import { http, HttpResponse } from 'msw';
+import { server } from '@/test/msw/server';
+import { getApiUrl } from '@/lib/api/config';
 
 import { useAuthStore } from './use-auth-store';
-import { usersApi } from '@/lib/api/services';
 import type { User } from '@/types';
+
+const apiUrl = getApiUrl().replace(/\/+$/, '');
 
 const mockUser: User = {
   id: 'user-1',
@@ -21,8 +17,8 @@ const mockUser: User = {
   avatarUrl: null,
   bio: null,
   role: 'STUDENT',
+  isVerified: true,
   createdAt: '2024-01-01T00:00:00Z',
-  updatedAt: '2024-01-01T00:00:00Z',
 };
 
 function resetStore() {
@@ -65,7 +61,11 @@ describe('rehydrate', () => {
 
   it('fetches the user and stores it when a valid token exists', async () => {
     setLocalStorage('valid-token', 'GAABC');
-    vi.mocked(usersApi.getMe).mockResolvedValueOnce(mockUser);
+    server.use(
+      http.get(`${apiUrl}/users/me`, () =>
+        HttpResponse.json({ success: true, data: mockUser }),
+      ),
+    );
 
     await act(async () => {
       await useAuthStore.getState().rehydrate();
@@ -81,10 +81,12 @@ describe('rehydrate', () => {
     setLocalStorage('valid-token', 'GAABC');
 
     let hydrateDuringFetch = false;
-    vi.mocked(usersApi.getMe).mockImplementationOnce(async () => {
-      hydrateDuringFetch = useAuthStore.getState().isHydrating;
-      return mockUser;
-    });
+    server.use(
+      http.get(`${apiUrl}/users/me`, () => {
+        hydrateDuringFetch = useAuthStore.getState().isHydrating;
+        return HttpResponse.json({ success: true, data: mockUser });
+      }),
+    );
 
     await act(async () => {
       await useAuthStore.getState().rehydrate();
@@ -96,10 +98,12 @@ describe('rehydrate', () => {
 
   it('calls logout and clears storage when getMe returns 401', async () => {
     setLocalStorage('expired-token', 'GAABC');
-    const error = Object.assign(new Error('Unauthorized'), {
-      response: { status: 401 },
-    });
-    vi.mocked(usersApi.getMe).mockRejectedValueOnce(error);
+    window.history.replaceState({}, '', '/login');
+    server.use(
+      http.get(`${apiUrl}/users/me`, () =>
+        HttpResponse.json({ message: 'Unauthorized' }, { status: 401 }),
+      ),
+    );
 
     await act(async () => {
       await useAuthStore.getState().rehydrate();
@@ -114,10 +118,13 @@ describe('rehydrate', () => {
     expect(localStorage.getItem('hamplard_address')).toBeNull();
   });
 
-  it('keeps the token on a network error (non-401)', async () => {
+  it('keeps the token on a server error (non-401)', async () => {
     setLocalStorage('valid-token', 'GAABC');
-    const error = new Error('Network Error');
-    vi.mocked(usersApi.getMe).mockRejectedValueOnce(error);
+    server.use(
+      http.get(`${apiUrl}/users/me`, () =>
+        HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+      ),
+    );
 
     await act(async () => {
       await useAuthStore.getState().rehydrate();

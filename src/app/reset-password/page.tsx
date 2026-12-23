@@ -39,11 +39,6 @@ function ResetPasswordForm() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const strength = useMemo(() => {
-    const pwd = (watch?.('password') as string) || '';
-    return getPasswordStrength(pwd);
-  }, [/* we need to watch */]);
-
   const {
     register,
     handleSubmit,
@@ -55,7 +50,7 @@ function ResetPasswordForm() {
   });
 
   const password = watch('password') || '';
-  const currentStrength = getPasswordStrength(password);
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
 
   const onSubmit = async (values: ResetPasswordFormValues) => {
     setFormError(null);
@@ -159,7 +154,7 @@ function ResetPasswordForm() {
                     <div
                       key={level}
                       className={`h-1 flex-1 rounded-full ${
-                        currentStrength >= level ? 'bg-[#7F77DD]' : 'bg-[#E0DEFA]'
+                        strength >= level ? 'bg-[#7F77DD]' : 'bg-[#E0DEFA]'
                       }`}
                     />
                   ))}

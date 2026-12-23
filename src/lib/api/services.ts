@@ -1,5 +1,4 @@
 import { apiClient } from './client';
-import { apiClient } from "./client";
 import { getApiUrl } from "./config";
 import type {
   Achievement,
@@ -17,6 +16,7 @@ import type {
   Instructor,
   InstructorProfile,
   InstructorSort,
+  InstructorStats,
   LeaderboardPeriod,
   LeaderboardResponse,
   Lesson,
@@ -93,6 +93,12 @@ export const authApi = {
     const { data } = await apiClient.post<
       ApiResponse<{ accessToken: string; user: User }>
     >("/auth/email/login", payload);
+    return data.data;
+  },
+  refreshToken: async (): Promise<{ accessToken: string; user?: User }> => {
+    const { data } = await apiClient.post<
+      ApiResponse<{ accessToken: string; user?: User }>
+    >("/auth/refresh");
     return data.data;
   },
   requestPasswordReset: async (payload: { email: string }) => {
@@ -889,8 +895,10 @@ export const usersApi = {
   deleteAccount: async (password: string): Promise<void> => {
     await apiClient.delete('/users/me', { data: { password } });
   },
-  getInstructorStats: async () => {
-    const { data } = await apiClient.get("/users/me/instructor-stats");
+  getInstructorStats: async (): Promise<InstructorStats> => {
+    const { data } = await apiClient.get<ApiResponse<InstructorStats>>(
+      "/users/me/instructor-stats",
+    );
     return data.data;
   },
   requestDataExport: async (): Promise<{ message: string; downloadUrl?: string }> => {
@@ -1106,6 +1114,36 @@ export const paymentMethodsApi = {
         readSavedPaymentMethods().map((m) => ({ ...m, isDefault: m.id === paymentMethodId })),
       );
     }
+  },
+};
+
+export type MobileMoneyProvider = 'mpesa' | 'mtn_momo' | 'airtel_money';
+export type MobileMoneyPaymentStatus = 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface MobileMoneyPayment {
+  id: string;
+  status: MobileMoneyPaymentStatus;
+}
+
+export const mobileMoneyApi = {
+  initiate: async (payload: {
+    amount: number;
+    currency: string;
+    provider: MobileMoneyProvider;
+    phoneNumber: string;
+  }): Promise<MobileMoneyPayment> => {
+    const { data } = await apiClient.post<ApiResponse<MobileMoneyPayment>>(
+      '/payments/mobile-money',
+      payload,
+    );
+    return data.data;
+  },
+
+  getStatus: async (paymentId: string): Promise<MobileMoneyPayment> => {
+    const { data } = await apiClient.get<ApiResponse<MobileMoneyPayment>>(
+      `/payments/mobile-money/${encodeURIComponent(paymentId)}`,
+    );
+    return data.data;
   },
 };
 
