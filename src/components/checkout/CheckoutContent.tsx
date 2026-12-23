@@ -104,9 +104,9 @@ export function CheckoutContent() {
       {/* Step 2: Payment */}
       {currentStep === 2 && (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <section className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
-            <h1 className="text-xl font-semibold text-ink-900">Payment</h1>
-            <p className="mt-1 text-sm text-ink-600">
+          <section className="rounded-2xl border border-ink-200 bg-[var(--color-bg-surface)] p-6 shadow-card dark:border-ink-700 sm:p-8">
+            <h1 className="text-xl font-semibold text-[var(--color-text-heading)]">Payment</h1>
+            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
               Pay with a card, mobile money, Apple Pay, or Google Pay to complete the purchase.
             </p>
 
@@ -128,21 +128,21 @@ export function CheckoutContent() {
 
           {/* Order summary sidebar */}
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-              <h2 className="text-base font-semibold text-ink-900">Order summary</h2>
+            <div className="rounded-2xl border border-ink-200 bg-[var(--color-bg-surface)] p-6 shadow-card dark:border-ink-700">
+              <h2 className="text-base font-semibold text-[var(--color-text-heading)]">Order summary</h2>
 
               <ul className="mt-4 space-y-3 border-b border-ink-100 pb-4">
                 {items.map((item) => (
                   <li key={item.courseId} className="flex items-start justify-between gap-3">
-                    <span className="text-sm text-ink-700">{item.course.title}</span>
-                    <span className="shrink-0 text-sm font-medium text-ink-900">
+                    <span className="text-sm text-[var(--color-text-body)]">{item.course.title}</span>
+                    <span className="shrink-0 text-sm font-medium text-[var(--color-text-heading)]">
                       {centsToDisplay(priceInCents(item.course.price))} USDC
                     </span>
                   </li>
                 ))}
               </ul>
 
-              <div className="mt-4 space-y-2 text-sm text-ink-600">
+              <div className="mt-4 space-y-2 text-sm text-[var(--color-text-muted)]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span>{centsToDisplay(subtotalCents)} USDC</span>
@@ -160,7 +160,7 @@ export function CheckoutContent() {
               </div>
 
               <div className="mt-4 flex items-center justify-between border-t border-ink-200 pt-4">
-                <span className="text-base font-semibold text-ink-900">Total</span>
+                <span className="text-base font-semibold text-[var(--color-text-heading)]">Total</span>
                 <span className="text-xl font-bold text-hamplard-primary">
                   {centsToDisplay(totalCents)} USDC
                 </span>

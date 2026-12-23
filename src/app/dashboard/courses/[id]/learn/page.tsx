@@ -475,7 +475,7 @@ export default function LearnPage() {
     );
 
   return (
-    <div className="-m-3 flex h-[calc(100vh-4rem)] flex-col overflow-hidden sm:-m-6 md:flex-row print-root">
+    <div className="-m-3 flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-[var(--color-bg-page)] sm:-m-6 md:flex-row print-root">
       {course && (
         <CourseCompletionModal
           open={showCompletionModal}
@@ -493,7 +493,7 @@ export default function LearnPage() {
 
       {/* ── Lesson sidebar ──────────────────────────────────────────────── */}
       <aside className={cn(
-        "w-72 bg-white border-r border-ink-100 flex flex-col flex-shrink-0 overflow-y-auto transition-all duration-200",
+        "w-72 bg-white dark:bg-ink-900 border-r border-ink-100 dark:border-ink-700 flex flex-col flex-shrink-0 overflow-y-auto transition-all duration-200",
         focusMode && "hidden md:hidden"
       )}>
       <button
@@ -501,7 +501,7 @@ export default function LearnPage() {
         onClick={() => setSidebarOpen((o) => !o)}
         aria-expanded={sidebarOpen}
         aria-controls="learn-curriculum"
-        className="md:hidden flex flex-shrink-0 items-center justify-between border-b border-ink-100 bg-white px-4 py-3 text-sm font-medium text-ink-700"
+        className="md:hidden flex flex-shrink-0 items-center justify-between border-b border-ink-100 dark:border-ink-700 bg-white dark:bg-ink-900 px-4 py-3 text-sm font-medium text-ink-700 dark:text-ink-100"
       >
         <span>Course content</span>
         {sidebarOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -512,7 +512,7 @@ export default function LearnPage() {
         className={cn(
           sidebarOpen ? 'flex' : 'hidden',
           'md:flex w-full max-h-[40vh] md:max-h-none md:w-72 flex-col flex-shrink-0 overflow-y-auto',
-          'bg-white border-b border-ink-100 md:border-b-0 md:border-r',
+          'bg-white dark:bg-ink-900 border-b border-ink-100 dark:border-ink-700 md:border-b-0 md:border-r',
         )}
       >
         {/* Header */}
@@ -524,7 +524,7 @@ export default function LearnPage() {
             <ArrowLeft className="w-3 h-3" />
             Back to overview
           </Link>
-          <h2 className="text-sm font-semibold text-ink-900 line-clamp-2">{course.title}</h2>
+          <h2 className="text-sm font-semibold text-ink-900 dark:text-ink-100 line-clamp-2">{course.title}</h2>
           <div className="mt-2.5">
             <div className="flex justify-between text-xs text-ink-400 mb-1">
               <span>{completedCount}/{totalLessons} lessons</span>
@@ -590,10 +590,10 @@ export default function LearnPage() {
                   onClick={() =>
                     setExpanded((p) => ({ ...p, [module.id]: !p[module.id] }))
                   }
-                  className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-ink-50 transition-colors"
+                  className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-ink-50 dark:hover:bg-ink-700 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-ink-700 truncate">{module.title}</p>
+                    <p className="text-xs font-semibold text-ink-700 dark:text-ink-100 truncate">{module.title}</p>
                     <p className="text-[10px] text-ink-400 mt-0.5">
                       {module.lessons.length} lesson{module.lessons.length !== 1 ? 's' : ''}
                     </p>
@@ -630,7 +630,7 @@ export default function LearnPage() {
                           }}
                           className={cn(
                             'w-full flex items-start gap-2.5 px-4 py-2.5 text-left transition-colors',
-                            active ? 'bg-saffron-50' : 'hover:bg-ink-50',
+                            active ? 'bg-saffron-50 dark:bg-saffron-900/30' : 'hover:bg-ink-50 dark:hover:bg-ink-700',
                             isLocked && 'opacity-80 cursor-not-allowed',
                           )}
                         >
@@ -805,7 +805,7 @@ export default function LearnPage() {
             {activeLesson.type === "TEXT" && activeLesson.content && (
               <div className="relative mb-5">
                 {/* Sticky Reading Progress Indicator */}
-                <div className="sticky top-0 z-20 mb-3 rounded-xl border border-ink-100 bg-white/95 p-3 backdrop-blur-sm shadow-sm">
+                <div className="sticky top-0 z-20 mb-3 rounded-xl border border-ink-100 bg-white/95 p-3 backdrop-blur-sm shadow-sm dark:border-ink-700 dark:bg-ink-900/95">
                   <div className="flex items-center justify-between text-xs text-ink-500 mb-2">
                     <span className="inline-flex items-center gap-1.5 font-medium text-saffron-800">
                       <Clock className="w-3.5 h-3.5 text-saffron-600" />
@@ -850,7 +850,7 @@ export default function LearnPage() {
             {/* Title + controls row (Focus Mode + Mark complete) */}
             <div className="flex items-start justify-between mb-5 gap-4">
               <div className="min-w-0 flex-1">
-                <h1 className="font-display text-xl font-semibold text-ink-900 mb-1">
+                <h1 className="font-display text-xl font-semibold text-ink-900 dark:text-ink-100 mb-1">
                   {activeLesson.title}
                 </h1>
                 {activeLesson.description && (
@@ -867,7 +867,7 @@ export default function LearnPage() {
                     type="button"
                     onClick={handleDownloadForOffline}
                     disabled={downloadingId === activeLesson.id || isDownloaded(activeLesson.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm disabled:cursor-default disabled:opacity-70"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:bg-ink-700 dark:hover:text-white disabled:cursor-default disabled:opacity-70"
                     title={
                       isDownloaded(activeLesson.id)
                         ? 'This lesson is available offline'
@@ -896,7 +896,7 @@ export default function LearnPage() {
                 <button
                   type="button"
                   onClick={handlePrintGuide}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:bg-ink-700 dark:hover:text-white"
                   title="Print this lesson guide"
                   aria-label="Print lesson guide"
                 >
@@ -908,7 +908,7 @@ export default function LearnPage() {
                 <button
                   type="button"
                   onClick={toggleFocusMode}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900 transition-colors shadow-sm dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:bg-ink-700 dark:hover:text-white"
                   title={focusMode ? "Exit Focus Mode (Esc)" : "Enter Focus Mode (F)"}
                   aria-label="Toggle Focus Mode"
                 >

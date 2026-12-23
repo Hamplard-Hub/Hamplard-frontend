@@ -21,7 +21,7 @@ export interface AddPaymentMethodModalProps {
 }
 
 const FIELD_CLASS =
-  'w-full rounded-lg border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30 disabled:bg-ink-50';
+  'w-full rounded-lg border border-ink-200 bg-[var(--color-bg-surface)] px-3 py-2.5 text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30 disabled:bg-ink-50 dark:border-ink-700';
 
 /** Modal wrapper — mounts Stripe Elements only while it is open. */
 export function AddPaymentMethodModal({ open, onClose, onAdd }: AddPaymentMethodModalProps) {
@@ -53,7 +53,7 @@ export function AddPaymentMethodModal({ open, onClose, onAdd }: AddPaymentMethod
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-ink-100 bg-white p-6 shadow-2xl"
+        className="relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-ink-100 bg-[var(--color-bg-surface)] p-6 shadow-2xl dark:border-ink-700"
       >
         <button
           type="button"
@@ -186,7 +186,7 @@ function AddCardForm({ onAdd, onCancel, onSubmittingChange }: AddCardFormProps) 
           <span className="mb-1.5 block text-sm text-ink-700">Card details</span>
           <div
             className={cn(
-              'rounded-lg border border-ink-200 bg-white px-3 py-3 focus-within:border-hamplard-primary focus-within:ring-2 focus-within:ring-hamplard-primary/30',
+              'rounded-lg border border-ink-200 bg-[var(--color-bg-surface)] px-3 py-3 focus-within:border-hamplard-primary focus-within:ring-2 focus-within:ring-hamplard-primary/30 dark:border-ink-700',
               cardError && 'border-rose-500',
             )}
           >
