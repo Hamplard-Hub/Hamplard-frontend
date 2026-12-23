@@ -1,5 +1,4 @@
 import { apiClient } from './client';
-import { apiClient } from "./client";
 import { getApiUrl } from "./config";
 import type {
   Achievement,
