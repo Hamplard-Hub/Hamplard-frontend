@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Check, Eye, Plus, Trash2 } from 'lucide-react';
 import { BulkActionBar, type BulkActionType } from '@/components/instructor/BulkActionBar';
@@ -18,9 +18,9 @@ export default function InstructorCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const toast = useToastContext();
+  const { error: showError } = useToastContext();
 
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     try {
       const stats = await usersApi.getInstructorStats();
       setCourses(stats?.courses ?? []);
@@ -29,18 +29,18 @@ export default function InstructorCoursesPage() {
       setCategories(allCategories.map((category) => category.name));
     } catch (error) {
       console.error('Failed to load instructor courses', error);
-      toast.error({
+      showError({
         title: 'Unable to load courses',
         description: 'Please refresh the page and try again.',
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [showError]);
 
   useEffect(() => {
-    loadCourses();
-  }, []);
+    void loadCourses();
+  }, [loadCourses]);
 
   const allSelected = courses.length > 0 && selectedIds.length === courses.length;
   const selectedCourses = useMemo(

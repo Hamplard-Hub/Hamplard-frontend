@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Award, Trophy, Sparkles, Filter, ChevronRight, CheckCircle2, Lock } from 'lucide-react';
 import { achievementsApi } from '@/lib/api/services';
@@ -17,9 +17,9 @@ export default function AchievementsPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const toast = useToast();
+  const { success: showSuccess } = useToast();
 
-  const loadAchievements = async () => {
+  const loadAchievements = useCallback(async () => {
     try {
       const data = await achievementsApi.getAll();
       setAchievements(data);
@@ -28,7 +28,7 @@ export default function AchievementsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadAchievements();
@@ -37,7 +37,7 @@ export default function AchievementsPage() {
     const handleEarned = (e: Event) => {
       const customEvent = e as CustomEvent<Achievement>;
       if (customEvent.detail) {
-        toast.success({
+        showSuccess({
           title: '🎉 Achievement Unlocked!',
           description: `You've earned the "${customEvent.detail.title}" badge!`,
         });
@@ -47,7 +47,7 @@ export default function AchievementsPage() {
 
     window.addEventListener('hamplard:achievement-earned', handleEarned);
     return () => window.removeEventListener('hamplard:achievement-earned', handleEarned);
-  }, []);
+  }, [loadAchievements, showSuccess]);
 
   const earnedCount = achievements.filter((a) => a.earned).length;
   const totalCount = achievements.length || 1;

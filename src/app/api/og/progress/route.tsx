@@ -2,16 +2,43 @@ import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
 
+const MAX_TEXT_LENGTH = 80;
+
+export function truncateText(value: string, maxLength = MAX_TEXT_LENGTH): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
+}
+
+function parsePercent(value: string | null): number {
+  if (!value || !/^\d+$/.test(value)) return 0;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) return 0;
+  return Math.min(100, Math.max(0, parsed));
+}
+
+function parseCount(value: string | null): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) return null;
+  return parsed;
+}
+
+export function parseProgressParams(searchParams: URLSearchParams) {
+  return {
+    title: truncateText(searchParams.get('title') || 'Vocational Course'),
+    percent: parsePercent(searchParams.get('percent')),
+    category: truncateText(searchParams.get('category') || 'Vocational Craft'),
+    completed: parseCount(searchParams.get('completed')),
+    total: parseCount(searchParams.get('total')),
+    name: truncateText(searchParams.get('name') || 'Learner'),
+  };
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-
-    const title = searchParams.get('title') || 'Vocational Course';
-    const percent = Math.min(100, Math.max(0, parseInt(searchParams.get('percent') || '0', 10)));
-    const category = searchParams.get('category') || 'Vocational Craft';
-    const completed = searchParams.get('completed') || '';
-    const total = searchParams.get('total') || '';
-    const name = searchParams.get('name') || 'Learner';
+    const { title, percent, category, completed, total, name } = parseProgressParams(searchParams);
 
     return new ImageResponse(
       (
@@ -133,7 +160,7 @@ export async function GET(request: Request) {
                   <span style={{ fontSize: '18px', color: '#D1D5DB' }}>completed</span>
                 </div>
 
-                {completed && total ? (
+                {completed !== null && total !== null ? (
                   <span style={{ fontSize: '16px', color: '#9CA3AF' }}>
                     {completed} of {total} lectures done
                   </span>
