@@ -300,6 +300,12 @@ export interface Certificate {
   course?: { title: string; instructor?: { name: string | null } };
 }
 
+export interface CertificateVerifyResult {
+  valid: boolean;
+  certificate: Certificate;
+  reason?: string;
+}
+
 export interface Notification {
   id: string;
   type: string;

@@ -12,7 +12,7 @@ import { coursesApi, enrollmentsApi } from '@/lib/api/services';
 import { enrollInCourse } from '@/lib/stellar/contract';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import {
-  formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops,
+  formatUsdc, formatDuration, levelChip, timeAgo, usdcToStroops, getErrorMessage,
 } from '@/lib/utils';
 import type { Course, Enrollment } from '@/types';
 import { Breadcrumb } from '@/components/ui';
@@ -61,8 +61,8 @@ export default function CourseDetailPage() {
       });
 
       router.push(`/dashboard/courses/${id}/learn`);
-    } catch (err: any) {
-      setError(err?.message ?? 'Enrollment failed. Please try again.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Enrollment failed. Please try again.'));
     } finally {
       setEnrolling(false);
       setTxStep('');

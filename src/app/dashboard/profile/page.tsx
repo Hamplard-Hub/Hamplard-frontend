@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usersApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
+import { getErrorMessage } from '@/lib/utils';
 import { AvatarUpload } from '@/components/ui/AvatarUpload';
 import { Breadcrumb } from '@/components/ui';
 import { ProfileCompletion } from '@/components/dashboard/ProfileCompletion';
@@ -46,7 +47,7 @@ export default function ProfilePage() {
         setEmail(u.email ?? '');
         setBio(u.bio ?? '');
       })
-      .catch((e) => { if (mounted) setError(e?.message ?? 'Failed to load profile'); })
+      .catch((e: unknown) => { if (mounted) setError(getErrorMessage(e, 'Failed to load profile')); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, []);
@@ -69,8 +70,8 @@ export default function ProfilePage() {
       updateUser({ name: updated.name, email: updated.email });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch (e: any) {
-      setError(e?.message ?? 'Failed to save profile');
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, 'Failed to save profile'));
     } finally {
       setSaving(false);
     }

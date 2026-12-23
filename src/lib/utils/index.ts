@@ -86,6 +86,8 @@ export const formatLocalCurrency = (
   }).format(amount * rates[currency]);
 };
 
+export { getErrorMessage } from './error';
+
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
 
 export const shortAddress = (a: string, chars = 4) =>

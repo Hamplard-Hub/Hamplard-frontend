@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { certificatesApi } from '@/lib/api/services';
+import type { CertificateVerifyResult } from '@/types';
 import { formatDate, shortAddress } from '@/lib/utils';
 import { Award, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -65,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CertificateVerifyPage({ params }: Props) {
-  let result: any = null;
+  let result: CertificateVerifyResult | null = null;
   let error = false;
 
   try {

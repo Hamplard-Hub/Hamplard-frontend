@@ -9,7 +9,7 @@ import { registerCourseOnChain } from '@/lib/stellar/contract';
 import { coursesApi, uploadsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
-import { generateCourseId, usdcToStroops } from '@/lib/utils';
+import { generateCourseId, usdcToStroops, getErrorMessage } from '@/lib/utils';
 import { TagInput } from '@/components/ui/TagInput';
 
 const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS!;
@@ -107,8 +107,8 @@ export default function CreateCoursePage() {
       await coursesApi.submitForReview(courseId, txHash);
 
       router.push(`/dashboard/instructor`);
-    } catch (err: any) {
-      setError(err?.message ?? 'Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
       setTxStep('');
