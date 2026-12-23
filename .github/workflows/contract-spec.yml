@@ -1,0 +1,35 @@
+name: contract-spec
+
+# Guards the contract <-> frontend boundary.
+#
+# contracts/hamplard.spec.json is the pinned interface of the on-chain
+# contract; src/lib/stellar/generated/hamplard-contract.ts is generated from
+# it (npm run spec:generate). This workflow fails when the spec changes
+# without the bindings being regenerated, and when someone hand-rolls
+# xdr.ScVal arguments outside the generated code.
+#
+# The check is dependency-free (plain Node), so it runs without `npm ci` and
+# still works if the lockfile is absent or npm is unavailable.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spec-drift:
+    name: Spec drift check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fail if the spec changed without regenerating the bindings
+        run: node scripts/check-contract-spec-drift.mjs

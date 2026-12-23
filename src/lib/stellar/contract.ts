@@ -3,13 +3,20 @@
  * Soroban contract calls for Hamplard.
  * Students call enroll() to pay and get access.
  * Instructors call register_course() when submitting for review.
- * 
+ *
+ * Argument encoding comes from the generated bindings
+ * (src/lib/stellar/generated/hamplard-contract.ts), which are produced from
+ * the pinned spec at contracts/hamplard.spec.json. Never build xdr.ScVal
+ * arguments by hand here — add the entry point to the spec and run
+ * `npm run spec:generate`. CI fails if the spec and bindings drift apart.
+ *
  * Note: Stellar SDK imports are deferred to reduce initial bundle size.
  */
 
 import { signTx } from './freighter';
 import { createHamplardContractBindings } from './hamplard.generated';
 import { ContractError, parseContractErrorCode } from './errors';
+import { createHamplardClient } from './generated/hamplard-contract';
 import type { SorobanRpc, xdr } from '@stellar/stellar-sdk';
 
 const RPC_URL     = process.env.NEXT_PUBLIC_STELLAR_RPC_URL!;
@@ -74,6 +81,17 @@ async function invokeContract(caller: string, operation: xdr.InvokeHostFunctionO
 function toContractError(message: string): Error {
   const code = parseContractErrorCode(message);
   return code === null ? new Error(message) : new ContractError(code, message);
+}
+
+/**
+ * Binds the generated, spec-pinned encoders to this module's transport
+ * (simulate → sign → submit). Call sites get typed methods and never build
+ * xdr.ScVal themselves — argument encoding lives in
+ * src/lib/stellar/generated/hamplard-contract.ts (contracts/hamplard.spec.json).
+ */
+async function contractClient(callerAddress: string) {
+  const sdk = await getStellarSdk();
+  return createHamplardClient(sdk, (method, args) => invokeContract(callerAddress, method, args));
 }
 
 async function waitForTx(hash: string): Promise<string> {
