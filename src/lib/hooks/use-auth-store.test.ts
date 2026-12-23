@@ -137,3 +137,56 @@ describe('rehydrate', () => {
     expect(state.isHydrating).toBe(false);
   });
 });
+
+describe('setAuth with unavailable storage', () => {
+  it('still logs in when localStorage.setItem throws (Safari private mode / quota)', () => {
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('QuotaExceededError');
+      });
+
+    try {
+      expect(() =>
+        act(() => {
+          useAuthStore.getState().setAuth('GAABC', 'valid-token', mockUser);
+        }),
+      ).not.toThrow();
+
+      const state = useAuthStore.getState();
+      expect(state.address).toBe('GAABC');
+      expect(state.token).toBe('valid-token');
+      expect(state.user).toEqual(mockUser);
+      expect(state.isConnected).toBe(true);
+    } finally {
+      setItemSpy.mockRestore();
+    }
+  });
+
+  it('still logs out when localStorage.removeItem throws', () => {
+    act(() => {
+      useAuthStore.getState().setAuth('GAABC', 'valid-token', mockUser);
+    });
+
+    const removeItemSpy = vi
+      .spyOn(Storage.prototype, 'removeItem')
+      .mockImplementation(() => {
+        throw new DOMException('SecurityError');
+      });
+
+    try {
+      expect(() =>
+        act(() => {
+          useAuthStore.getState().logout();
+        }),
+      ).not.toThrow();
+
+      const state = useAuthStore.getState();
+      expect(state.address).toBeNull();
+      expect(state.token).toBeNull();
+      expect(state.isConnected).toBe(false);
+    } finally {
+      removeItemSpy.mockRestore();
+    }
+  });
+});

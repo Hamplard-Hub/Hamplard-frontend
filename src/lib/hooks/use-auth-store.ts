@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User } from '@/types';
 import { authApi, usersApi } from '@/lib/api/services';
+import { getStorageItem, removeStorageItem, setStorageItem } from '@/lib/utils/storage';
 
 const TOKEN_KEY = 'hamplard_token';
 const ADDRESS_KEY = 'hamplard_address';
@@ -32,18 +33,18 @@ export function getTokenExpiry(token: string | null): number | null {
 
 function persistSession(address: string, token: string, rememberMe: boolean) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(ADDRESS_KEY, address);
-  localStorage.setItem(REMEMBER_KEY, rememberMe ? 'true' : 'false');
+  setStorageItem(TOKEN_KEY, token);
+  setStorageItem(ADDRESS_KEY, address);
+  setStorageItem(REMEMBER_KEY, rememberMe ? 'true' : 'false');
   const maxAge = rememberMe ? 30 * 24 * 3600 : 24 * 3600;
   document.cookie = `hamplard_token=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
 }
 
 function clearSession() {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(ADDRESS_KEY);
-  localStorage.removeItem(REMEMBER_KEY);
+  removeStorageItem(TOKEN_KEY);
+  removeStorageItem(ADDRESS_KEY);
+  removeStorageItem(REMEMBER_KEY);
   document.cookie = 'hamplard_token=; path=/; max-age=0';
 }
 
@@ -128,12 +129,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   rehydrate: async () => {
     if (typeof window === 'undefined') return;
 
-    const token   = localStorage.getItem(TOKEN_KEY);
-    const address = localStorage.getItem(ADDRESS_KEY);
+    const token   = getStorageItem(TOKEN_KEY);
+    const address = getStorageItem(ADDRESS_KEY);
 
     if (!token || !address) return;
 
-    const rememberMe = localStorage.getItem(REMEMBER_KEY) === 'true';
+    const rememberMe = getStorageItem(REMEMBER_KEY) === 'true';
 
     // Optimistically restore connection state so the UI can gate on isHydrating.
     set({

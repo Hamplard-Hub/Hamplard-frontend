@@ -48,6 +48,7 @@ import {
   instructorKey,
   sortInstructors,
 } from '@/lib/instructors';
+import { getStorageItem, readStorage, writeStorage } from '@/lib/utils/storage';
 
 const isBrowser = typeof window !== 'undefined';
 const ANNOUNCEMENTS_STORAGE_KEY = 'hamplard_announcements';
@@ -60,25 +61,9 @@ const CURRENCY_RATES_TTL_MS = 60 * 60 * 1000;
 let cachedCurrencyRates: { rates: CurrencyRates; expiresAt: number } | null = null;
 let currencyRatesRequest: Promise<CurrencyRates> | null = null;
 
-const readStorage = <T>(key: string, fallback: T): T => {
-  if (!isBrowser) return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-};
-
-const writeStorage = (key: string, value: unknown) => {
-  if (isBrowser) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-};
-
 const currentUserKey = () => {
   if (!isBrowser) return "anonymous";
-  return localStorage.getItem("hamplard_address") ?? "anonymous";
+  return getStorageItem("hamplard_address") ?? "anonymous";
 };
 
 const emitNotificationsUpdated = () => {

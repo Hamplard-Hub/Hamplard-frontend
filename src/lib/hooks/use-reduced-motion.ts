@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getStorageItem, removeStorageItem, setStorageItem } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'hamplard_reduced_motion';
 
@@ -25,7 +26,7 @@ export function useReducedMotion() {
     const osPreference = mediaQuery.matches;
 
     // Check for manual override in localStorage
-    const storedPreference = localStorage.getItem(STORAGE_KEY);
+    const storedPreference = getStorageItem(STORAGE_KEY);
     const hasOverride = storedPreference !== null;
     const manualPreference = storedPreference === 'true';
 
@@ -49,7 +50,7 @@ export function useReducedMotion() {
   }, []);
 
   const setManualOverride = (enabled: boolean) => {
-    localStorage.setItem(STORAGE_KEY, String(enabled));
+    setStorageItem(STORAGE_KEY, String(enabled));
     setPrefersReducedMotion(enabled);
     setHasManualOverride(true);
 
@@ -64,7 +65,7 @@ export function useReducedMotion() {
   };
 
   const clearManualOverride = () => {
-    localStorage.removeItem(STORAGE_KEY);
+    removeStorageItem(STORAGE_KEY);
     setHasManualOverride(false);
 
     // Revert to OS preference
