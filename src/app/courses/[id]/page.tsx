@@ -6,6 +6,7 @@ import type { Course } from '@/types';
 import RecentlyViewedTracker from '@/components/courses/RecentlyViewedTracker';
 import { Breadcrumb } from '@/components/ui';
 import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
+import { StickyEnrollBar } from '@/components/courses/StickyEnrollBar';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -56,6 +57,7 @@ export default async function CoursePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-ink-50 px-5 py-16">
       <RecentlyViewedTracker courseId={course.id} />
+      <StickyEnrollBar price={course.price} />
       <div className="mx-auto max-w-6xl space-y-10">
         <Breadcrumb
           items={[
@@ -68,7 +70,10 @@ export default async function CoursePage({ params }: Props) {
 
         <div className="grid gap-10 lg:grid-cols-[1.7fr_0.9fr]">
           <div className="space-y-6">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video">
+            <div
+              id="course-hero"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-saffron-100 to-saffron-200 aspect-video"
+            >
               {course.thumbnailUrl ? (
                 <Image
                   src={course.thumbnailUrl}

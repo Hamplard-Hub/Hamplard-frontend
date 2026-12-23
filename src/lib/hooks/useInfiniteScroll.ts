@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseInfiniteScrollOptions {
   /** Called when the sentinel enters the viewport. Only fires when not already loading. */
@@ -33,14 +33,18 @@ export function useInfiniteScroll({
   hasMore,
   rootMargin = '200px',
 }: UseInfiniteScrollOptions) {
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Callback ref + state so the observer attaches when the sentinel mounts
+  // after an initial loading state, not only on loading/hasMore changes.
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  const sentinelRef = useCallback((node: HTMLDivElement | null) => {
+    setSentinel(node);
+  }, []);
 
   // Keep a stable reference to the callback so the observer closure stays fresh
   const onLoadMoreRef = useRef(onLoadMore);
   useEffect(() => { onLoadMoreRef.current = onLoadMore; }, [onLoadMore]);
 
   useEffect(() => {
-    const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
     const observer = new IntersectionObserver(
@@ -58,7 +62,7 @@ export function useInfiniteScroll({
   // Re-create observer only when loading/hasMore change so it picks up the
   // latest guard values, without needing the callback in the dep array.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, hasMore, rootMargin]);
+  }, [sentinel, loading, hasMore, rootMargin]);
 
   return { sentinelRef };
 }

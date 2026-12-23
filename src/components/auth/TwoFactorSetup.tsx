@@ -4,7 +4,9 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { Download, Copy, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useToastContext } from '@/components/ui/ToastProvider';
+import { ZodError } from 'zod';
 import { twoFactorApi } from '@/lib/api/services';
+import { getApiErrorMessage } from '@/lib/api/errors';
 import { twoFactorCodeSchema } from '@/lib/validations/two-factor';
 
 type SetupStep = 'inactive' | 'qr-code' | 'verify' | 'backup-codes' | 'error';
@@ -26,10 +28,10 @@ export function TwoFactorSetup() {
       const result = await twoFactorApi.setupInitiate();
       setQrCode(result.qrCode);
       setStep('qr-code');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error({
         title: 'Error',
-        description: error?.response?.data?.message || 'Failed to initiate 2FA setup',
+        description: getApiErrorMessage(error, 'Failed to initiate 2FA setup'),
       });
       setStep('error');
     } finally {
@@ -43,8 +45,12 @@ export function TwoFactorSetup() {
     // Validate code format
     try {
       twoFactorCodeSchema.parse({ code });
-    } catch (err: any) {
-      setCodeError(err.errors?.[0]?.message || 'Invalid code format');
+    } catch (err: unknown) {
+      setCodeError(
+        err instanceof ZodError
+          ? err.issues[0]?.message || 'Invalid code format'
+          : 'Invalid code format',
+      );
       return;
     }
 
@@ -57,8 +63,8 @@ export function TwoFactorSetup() {
         title: 'Two-Factor Authentication Enabled',
         description: 'Your account is now more secure.',
       });
-    } catch (error: any) {
-      const message = error?.response?.data?.message || 'Invalid code. Please try again.';
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error, 'Invalid code. Please try again.');
       setCodeError(message);
       toast.error({
         title: 'Verification Failed',
@@ -83,8 +89,8 @@ export function TwoFactorSetup() {
         title: 'Two-Factor Authentication Disabled',
         description: 'Your account is now accessible with password only.',
       });
-    } catch (error: any) {
-      const message = error?.response?.data?.message || 'Invalid code. Please try again.';
+    } catch (error: unknown) {
+      const message = getApiErrorMessage(error, 'Invalid code. Please try again.');
       toast.error({
         title: 'Error',
         description: message,
@@ -126,7 +132,7 @@ export function TwoFactorSetup() {
     return (
       <div className="space-y-4">
         <p className="text-sm text-[#5A5578]">
-          Add an extra layer of security to your account. Once enabled, you'll need your authenticator app in addition to your password to sign in.
+          Add an extra layer of security to your account. Once enabled, you&apos;ll need your authenticator app in addition to your password to sign in.
         </p>
         <button
           onClick={handleEnable}

@@ -1,13 +1,14 @@
 'use client';
 import Image from 'next/image';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, AlertCircle, Upload } from 'lucide-react';
 import { registerCourseOnChain } from '@/lib/stellar/contract';
 import { coursesApi, uploadsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
 import { generateCourseId, usdcToStroops } from '@/lib/utils';
 import { TagInput } from '@/components/ui/TagInput';
 
@@ -22,6 +23,18 @@ const CATEGORIES = [
 export default function CreateCoursePage() {
   const router = useRouter();
   const { address } = useAuthStore();
+  const fieldId = useId();
+  const ids = {
+    courseId: `${fieldId}-course-id`,
+    title: `${fieldId}-title`,
+    description: `${fieldId}-description`,
+    category: `${fieldId}-category`,
+    level: `${fieldId}-level`,
+    language: `${fieldId}-language`,
+    tags: `${fieldId}-tags`,
+    thumbnail: `${fieldId}-thumbnail`,
+    price: `${fieldId}-price`,
+  };
 
   const [title,       setTitle]       = useState('');
   const [description, setDescription] = useState('');
@@ -37,6 +50,10 @@ export default function CreateCoursePage() {
   const [error,       setError]       = useState<string | null>(null);
 
   const courseId = generateCourseId(category || 'COURSE');
+  useUnsavedChanges(
+    Boolean(title || description || category || price || tags.length || thumbnail ||
+      thumbnailUrl || level !== 'Beginner' || language !== 'English'),
+  );
 
   const handleThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -72,11 +89,17 @@ export default function CreateCoursePage() {
 
       // 2. Register on-chain
       setTxStep('Registering on Stellar — sign in Freighter…');
+      const contentHash = new Uint8Array(await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(JSON.stringify({ title, description, category, level, language, tags })),
+      ));
       const txHash = await registerCourseOnChain({
         callerAddress:  address,
         courseId,
         price:          usdcToStroops(price),
         tokenAddress:   USDC_ADDRESS,
+        contentHash,
+        categories:     [category, ...tags],
       });
 
       // 3. Submit for review
@@ -119,14 +142,17 @@ export default function CreateCoursePage() {
           <h2 className="text-sm font-semibold text-ink-900 mb-4">Course details</h2>
           <div className="space-y-4">
             <div>
-              <label className="label">Course ID</label>
-              <input value={courseId} readOnly
+              <label className="label" htmlFor={ids.courseId}>Course ID</label>
+              <input id={ids.courseId} value={courseId} readOnly
                 className="input bg-ink-50 text-ink-400 font-mono text-xs" />
               <p className="text-xs text-ink-400 mt-1">Auto-generated unique identifier</p>
             </div>
             <div>
-              <label className="label">Course title <span className="text-red-500">*</span></label>
+              <label className="label" htmlFor={ids.title}>
+                Course title <span className="text-red-500" aria-hidden="true">*</span>
+              </label>
               <input
+                id={ids.title}
                 placeholder="e.g. Professional Tailoring from Scratch"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -135,8 +161,9 @@ export default function CreateCoursePage() {
               />
             </div>
             <div>
-              <label className="label">Description</label>
+              <label className="label" htmlFor={ids.description}>Description</label>
               <textarea
+                id={ids.description}
                 placeholder="What will students learn in this course?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -146,8 +173,11 @@ export default function CreateCoursePage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label">Category <span className="text-red-500">*</span></label>
+                <label className="label" htmlFor={ids.category}>
+                  Category <span className="text-red-500" aria-hidden="true">*</span>
+                </label>
                 <select
+                  id={ids.category}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   required
@@ -160,8 +190,8 @@ export default function CreateCoursePage() {
                 </select>
               </div>
               <div>
-                <label className="label">Level</label>
-                <select value={level} onChange={(e) => setLevel(e.target.value)} className="select">
+                <label className="label" htmlFor={ids.level}>Level</label>
+                <select id={ids.level} value={level} onChange={(e) => setLevel(e.target.value)} className="select">
                   <option>Beginner</option>
                   <option>Intermediate</option>
                   <option>Advanced</option>
@@ -169,8 +199,8 @@ export default function CreateCoursePage() {
               </div>
             </div>
             <div>
-              <label className="label">Language</label>
-              <select value={language} onChange={(e) => setLanguage(e.target.value)} className="select">
+              <label className="label" htmlFor={ids.language}>Language</label>
+              <select id={ids.language} value={language} onChange={(e) => setLanguage(e.target.value)} className="select">
                 <option>English</option>
                 <option>Yoruba</option>
                 <option>Hausa</option>
@@ -181,11 +211,11 @@ export default function CreateCoursePage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="course-tags">
+              <label className="label" htmlFor={ids.tags}>
                 Skills &amp; tags
               </label>
               <TagInput
-                id="course-tags"
+                id={ids.tags}
                 value={tags}
                 onChange={setTags}
                 placeholder="e.g. Tailoring, Hand sewing…"
@@ -200,8 +230,10 @@ export default function CreateCoursePage() {
         {/* Thumbnail */}
         <div className="card p-5">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">Course thumbnail</h2>
-          <label className="block">
+          <label className="block" htmlFor={ids.thumbnail}>
+            <span className="sr-only">Upload course thumbnail</span>
             <input
+              id={ids.thumbnail}
               type="file"
               accept="image/*"
               onChange={handleThumbnail}
@@ -232,10 +264,13 @@ export default function CreateCoursePage() {
         <div className="card p-5">
           <h2 className="text-sm font-semibold text-ink-900 mb-4">Pricing</h2>
           <div>
-            <label className="label">Course price (USDC) <span className="text-red-500">*</span></label>
+            <label className="label" htmlFor={ids.price}>
+              Course price (USDC) <span className="text-red-500" aria-hidden="true">*</span>
+            </label>
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-ink-400">$</span>
               <input
+                id={ids.price}
                 type="number"
                 min="0"
                 step="0.01"

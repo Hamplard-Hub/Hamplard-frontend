@@ -135,6 +135,7 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
                     alt={`${item.course.title} course thumbnail`}
                     width={64}
                     height={64}
+                    sizes="64px"
                     className="w-16 h-16 object-cover rounded-md flex-shrink-0"
                   />
                 ) : (

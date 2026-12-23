@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BellRing, MoonStar, Save } from 'lucide-react';
 import { settingsApi } from '@/lib/api/services';
 import { useToast } from '@/lib/hooks/use-toast';
@@ -29,7 +29,16 @@ const EMPTY_PREFERENCES: Preferences = {
 
 const DEFAULT_QUIET_HOURS = { start: '22:00', end: '07:00' };
 
+function channelLabel(channel: string) {
+  if (channel === 'inApp') return 'In-app';
+  if (channel === 'sms') return 'WhatsApp / SMS';
+  return channel.charAt(0).toUpperCase() + channel.slice(1);
+}
+
 export default function NotificationSettingsPage() {
+  const fieldId = useId();
+  const quietStartId = `${fieldId}-quiet-start`;
+  const quietEndId = `${fieldId}-quiet-end`;
   const toast = useToast();
   const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFERENCES);
   const [quietHours, setQuietHours] = useState(DEFAULT_QUIET_HOURS);
@@ -108,8 +117,13 @@ export default function NotificationSettingsPage() {
                   <tr className="border-b border-ink-100 text-ink-500">
                     <th className="pb-3 pr-4 font-medium">Notification</th>
                     {CHANNELS.map((channel) => (
-                      <th key={channel} className="pb-3 px-3 font-medium capitalize">
-                        {channel === 'inApp' ? 'In-app' : channel === 'sms' ? 'WhatsApp / SMS' : channel}
+                      <th
+                        key={channel}
+                        id={`${fieldId}-channel-${channel}`}
+                        scope="col"
+                        className="pb-3 px-3 font-medium capitalize"
+                      >
+                        {channelLabel(channel)}
                       </th>
                     ))}
                   </tr>
@@ -117,19 +131,25 @@ export default function NotificationSettingsPage() {
                 <tbody>
                   {NOTIFICATION_TYPES.map((type) => (
                     <tr key={type} className="border-b border-ink-100 last:border-none">
-                      <td className="py-3 pr-4 font-medium text-ink-700 capitalize">
+                      <th
+                        id={`${fieldId}-type-${type}`}
+                        scope="row"
+                        className="py-3 pr-4 font-medium text-ink-700 capitalize"
+                      >
                         {type.replace('_', ' ')}
-                      </td>
+                      </th>
                       {CHANNELS.map((channel) => (
                         <td key={`${type}-${channel}`} className="px-3 py-3">
-                          <label className="flex cursor-pointer items-center justify-center">
+                          <div className="flex cursor-pointer items-center justify-center">
                             <input
+                              id={`${fieldId}-${type}-${channel}`}
                               type="checkbox"
+                              aria-labelledby={`${fieldId}-type-${type} ${fieldId}-channel-${channel}`}
                               checked={preferences[type][channel]}
                               onChange={() => updatePreference(type, channel)}
                               className="h-4 w-4 rounded border-ink-200 text-saffron-500 focus:ring-saffron-400"
                             />
-                          </label>
+                          </div>
                         </td>
                       ))}
                     </tr>
@@ -146,9 +166,10 @@ export default function NotificationSettingsPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm text-ink-600">
+              <label htmlFor={quietStartId} className="block text-sm text-ink-600">
                 <span className="mb-1 block">Start</span>
                 <input
+                  id={quietStartId}
                   type="time"
                   value={quietHours.start}
                   onChange={(event) => setQuietHours((current) => ({ ...current, start: event.target.value }))}
@@ -156,9 +177,10 @@ export default function NotificationSettingsPage() {
                 />
               </label>
 
-              <label className="block text-sm text-ink-600">
+              <label htmlFor={quietEndId} className="block text-sm text-ink-600">
                 <span className="mb-1 block">End</span>
                 <input
+                  id={quietEndId}
                   type="time"
                   value={quietHours.end}
                   onChange={(event) => setQuietHours((current) => ({ ...current, end: event.target.value }))}

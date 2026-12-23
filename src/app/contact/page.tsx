@@ -148,14 +148,6 @@ export default function ContactPage() {
                     aria-invalid={!!errors.name}
                     aria-describedby={errors.name ? 'name-error' : undefined}
                   />
-                  {errors.name && (
-                    <p id="name-error" className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
-                  />
                 </FormField>
 
                 {/* Email Field */}
@@ -169,14 +161,6 @@ export default function ContactPage() {
                     disabled={isSubmitting}
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? 'email-error' : undefined}
-                  />
-                  {errors.email && (
-                    <p id="email-error" className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
                   />
                 </FormField>
 
@@ -195,14 +179,6 @@ export default function ContactPage() {
                         {subject}
                       </option>
                     ))}
-                  </select>
-                  {errors.subject && (
-                    <p id="subject-error" className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                      {errors.subject}
-                    </p>
-                  )}
-                </div>
                   </Select>
                 </FormField>
 
@@ -216,14 +192,6 @@ export default function ContactPage() {
                     disabled={isSubmitting}
                     aria-invalid={!!errors.message}
                     aria-describedby={errors.message ? 'message-error' : undefined}
-                  />
-                  {errors.message && (
-                    <p id="message-error" className="mt-1 flex items-center gap-1 text-xs text-red-600">
-                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                      {errors.message}
-                    </p>
-                  )}
-                </div>
                   />
                 </FormField>
 

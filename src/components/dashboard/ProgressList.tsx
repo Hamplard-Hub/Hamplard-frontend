@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/lib/utils';
 import type { Enrollment, Lesson } from '@/types';
 import { SocialShare } from '@/components/ui/SocialShare';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 
 type ProgressFilter = 'all' | 'in-progress' | 'completed' | 'not-started';
 type ProgressSort = 'recent' | 'completion' | 'enrollment';
@@ -76,6 +77,14 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
   const [sort, setSort] = useState<ProgressSort>('recent');
   const [shareItem, setShareItem] = useState<ProgressItem | null>(null);
   const [copied, setCopied] = useState(false);
+  const shareDialogRef = useRef<HTMLDivElement>(null);
+  const closeShare = () => setShareItem(null);
+
+  useMobileDrawerFocusTrap({
+    isOpen: shareItem !== null,
+    containerRef: shareDialogRef,
+    onClose: closeShare,
+  });
 
   const items = useMemo(() => enrollments.map(getProgressItem), [enrollments]);
   const visibleItems = useMemo(() => {
@@ -161,7 +170,7 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
               : `/dashboard/courses/${enrollment.courseId}/learn`;
             const isComplete = percent >= 100;
             return (
-              <Link key={enrollment.id} href={href} className="card p-3 sm:p-4 flex flex-col sm:flex-row gap-4 hover:shadow-lifted transition-shadow group relative">
+              <div key={enrollment.id} className="card p-3 sm:p-4 flex flex-col sm:flex-row gap-4 hover:shadow-lifted transition-shadow group relative">
                 <div className="relative w-full sm:w-40 aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-br from-saffron-100 to-saffron-200 flex-shrink-0">
                   {enrollment.course.thumbnailUrl ? (
                     <Image src={enrollment.course.thumbnailUrl} alt="" fill sizes="(max-width: 640px) 100vw, 160px" className="object-cover" />
@@ -173,20 +182,24 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs text-saffron-600 font-medium">{enrollment.course.category}</p>
-                      <h2 className="text-sm font-semibold text-ink-900 mt-0.5">{enrollment.course.title}</h2>
+                      <h2 className="text-sm font-semibold text-ink-900 mt-0.5">
+                        {/* Stretched link: the whole card is clickable without nesting the share button in a link */}
+                        <Link
+                          href={href}
+                          className="after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-hamplard-primary"
+                        >
+                          {enrollment.course.title}
+                        </Link>
+                      </h2>
                     </div>
                     <div className="flex items-center gap-2">
                       {/* Share Progress Button */}
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setShareItem(item);
-                        }}
+                        onClick={() => setShareItem(item)}
                         aria-label={`Share progress for ${enrollment.course.title}`}
                         title="Share your learning milestone"
-                        className="p-1.5 rounded-lg text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 transition-colors"
+                        className="relative z-10 p-1.5 rounded-lg text-ink-400 hover:text-saffron-600 hover:bg-saffron-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
                       >
                         <Share2 className="w-4 h-4" />
                       </button>
@@ -202,7 +215,7 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
                     <span className="inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />Enrolled: {formatDate(enrollment.enrolledAt)}</span>
                   </div>
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>
@@ -210,21 +223,24 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
 
       {/* Share Progress Modal Dialog */}
       {shareItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-fadeIn"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="share-progress-modal-title"
-          onClick={() => setShareItem(null)}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fadeIn">
           <div
-            className="card bg-white max-w-lg w-full p-6 relative shadow-2xl animate-scaleIn max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={closeShare}
+            aria-hidden="true"
+          />
+          <div
+            ref={shareDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-progress-modal-title"
+            tabIndex={-1}
+            className="card bg-white max-w-lg w-full p-6 relative shadow-2xl animate-scaleIn max-h-[90vh] overflow-y-auto outline-none"
           >
             {/* Close Button */}
             <button
               type="button"
-              onClick={() => setShareItem(null)}
+              onClick={closeShare}
               className="absolute top-4 right-4 p-1.5 rounded-full text-ink-400 hover:text-ink-700 hover:bg-ink-100 transition-colors"
               aria-label="Close share dialog"
             >

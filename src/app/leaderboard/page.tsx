@@ -186,6 +186,7 @@ function PodiumCard({
           alt={entry.name ?? 'Student'}
           width={featured ? 48 : 40}
           height={featured ? 48 : 40}
+          sizes={`${featured ? 48 : 40}px`}
           className={cn(
             'rounded-full object-cover',
             featured ? 'h-12 w-12' : 'h-10 w-10',

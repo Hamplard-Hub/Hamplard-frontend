@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { AlertCircle, Loader2, HelpCircle } from 'lucide-react';
+import axios from 'axios';
+import { ZodError } from 'zod';
+import { getApiErrorMessage } from '@/lib/api/errors';
 import { twoFactorCodeSchema } from '@/lib/validations/two-factor';
 
 interface TwoFactorLoginProps {
@@ -30,16 +33,28 @@ export function TwoFactorLogin({ onVerify, onCancel, isLoading = false }: TwoFac
       } else {
         twoFactorCodeSchema.parse({ code });
       }
-    } catch (err: any) {
-      setError(err.errors?.[0]?.message || err.message || 'Invalid code format');
+    } catch (err: unknown) {
+      if (err instanceof ZodError) {
+        setError(err.issues[0]?.message || 'Invalid code format');
+      } else if (err instanceof Error && !(err instanceof TypeError)) {
+        setError(err.message || 'Invalid code format');
+      } else {
+        setError('Invalid code format');
+      }
       return;
     }
 
     setIsSubmitting(true);
     try {
       await onVerify(code);
-    } catch (err: any) {
-      setError(err.message || 'Verification failed. Please try again.');
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(getApiErrorMessage(err, 'Verification failed. Please try again.'));
+      } else if (err instanceof Error && !(err instanceof TypeError)) {
+        setError(err.message || 'Verification failed. Please try again.');
+      } else {
+        setError('Verification failed. Please try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }

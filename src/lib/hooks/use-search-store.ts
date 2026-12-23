@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type SortOption =
@@ -14,7 +14,7 @@ export type DurationBucket = 'short' | 'medium' | 'long';
 
 export const DURATION_BUCKETS: { value: DurationBucket; label: string }[] = [
   { value: 'short', label: 'Short (under 3h)' },
-  { value: 'medium', label: 'Medium (3–10h)' },
+  { value: 'medium', label: 'Medium (3â€“10h)' },
   { value: 'long', label: 'Long (over 10h)' },
 ];
 
@@ -67,6 +67,7 @@ interface SearchStore {
   setSortBy: (sort: SortOption) => void;
 
   selectedCategories: string[];
+  setCategories: (categories: string[]) => void;
   toggleCategory: (category: string) => void;
 
   selectedLevels: string[];
@@ -142,6 +143,7 @@ export const useSearchStore = create<SearchStore>()(
       setSortBy: (sortBy) => set({ sortBy }),
 
       selectedCategories: [],
+      setCategories: (categories: string[]) => set({ selectedCategories: categories }),
       toggleCategory: (category: string) =>
         set((state) => ({
           selectedCategories: state.selectedCategories.includes(category)

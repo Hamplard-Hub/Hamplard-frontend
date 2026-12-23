@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -49,6 +49,11 @@ function toDateTimeInput(value?: string | null) {
 }
 
 export default function InstructorAnnouncementsPage() {
+  const fieldId = useId();
+  const courseFieldId = `${fieldId}-course`;
+  const subjectFieldId = `${fieldId}-subject`;
+  const messageFieldId = `${fieldId}-message`;
+  const scheduleFieldId = `${fieldId}-schedule`;
   const [courses, setCourses] = useState<Course[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
@@ -249,7 +254,10 @@ export default function InstructorAnnouncementsPage() {
             )}
           >
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">
+              <label
+                htmlFor={courseFieldId}
+                className="mb-1 block text-sm font-medium text-ink-700"
+              >
                 Course
               </label>
               {loadingCourses ? (
@@ -260,6 +268,7 @@ export default function InstructorAnnouncementsPage() {
               ) : (
                 <>
                   <select
+                    id={courseFieldId}
                     {...register("courseId")}
                     className="w-full rounded-xl border border-ink-200 bg-white px-3 py-3 text-sm text-ink-900 outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
                   >
@@ -279,10 +288,14 @@ export default function InstructorAnnouncementsPage() {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">
+              <label
+                htmlFor={subjectFieldId}
+                className="mb-1 block text-sm font-medium text-ink-700"
+              >
                 Subject
               </label>
               <input
+                id={subjectFieldId}
                 {...register("subject")}
                 placeholder="Lesson reminder, schedule change, new resource..."
                 className="w-full rounded-xl border border-ink-200 bg-white px-3 py-3 text-sm text-ink-900 outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
@@ -294,10 +307,14 @@ export default function InstructorAnnouncementsPage() {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-ink-700">
+              <label
+                htmlFor={messageFieldId}
+                className="mb-1 block text-sm font-medium text-ink-700"
+              >
                 Message
               </label>
               <textarea
+                id={messageFieldId}
                 {...register("message")}
                 rows={7}
                 placeholder="Write a clear announcement for your students..."
@@ -310,11 +327,18 @@ export default function InstructorAnnouncementsPage() {
               )}
             </div>
             <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
-              <label className="mb-1 flex items-center gap-2 text-sm font-medium text-ink-700">
-                <CalendarClock className="h-4 w-4 text-blue-600" />
+              <label
+                htmlFor={scheduleFieldId}
+                className="mb-1 flex items-center gap-2 text-sm font-medium text-ink-700"
+              >
+                <CalendarClock
+                  className="h-4 w-4 text-blue-600"
+                  aria-hidden="true"
+                />
                 Schedule for later
               </label>
               <input
+                id={scheduleFieldId}
                 type="datetime-local"
                 value={scheduledFor}
                 min={toDateTimeInput(new Date().toISOString())}
