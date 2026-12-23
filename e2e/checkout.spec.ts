@@ -59,6 +59,19 @@ async function fillPaymentDetails(page: Page, cardNumber: string) {
   await page.getByLabel('Postal code').fill('100001');
 }
 
+/** Stub the backend's POST /orders with the given responses, in order (the last repeats). */
+async function mockCreateOrder(page: Page, ...responses: Array<{ status: number; body: unknown }>) {
+  let calls = 0;
+  await page.route('**/orders', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const { status, body } = responses[Math.min(calls, responses.length - 1)];
+    calls += 1;
+    await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+}
+
+const orderCreated = { status: 201, body: { success: true, data: { orderId: 'ord_e2e_123' } } };
+
 const orderSummary = (page: Page) => page.locator('aside').filter({ hasText: 'Order summary' });
 const payButton = (page: Page) => page.getByRole('button', { name: /^Pay \$/ });
 
@@ -183,6 +196,7 @@ test.describe('Step 2: payment', () => {
 
 test.describe('Step 3: confirmation', () => {
   test('a successful payment shows the confirmation and clears the cart', async ({ page }) => {
+    await mockCreateOrder(page, orderCreated);
     await openPayment(page);
     await expect(payButton(page)).toBeEnabled();
     await fillPaymentDetails(page, '4242424242424242');
@@ -191,10 +205,32 @@ test.describe('Step 3: confirmation', () => {
     await expect(page.getByRole('heading', { name: 'Payment received!' })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/^Order ID: order_/)).toBeVisible();
+    await expect(page.getByText(/^Order ID: ord_e2e_123/)).toBeVisible();
     await expect(page.getByText(COURSE_TITLE)).toBeVisible();
     await expect(page.getByText(/We.ve charged/)).toContainText(money(TOTAL_CENTS));
     await expect(page.getByRole('link', { name: 'View Order' })).toBeVisible();
 
+  });
+
+  test('a failed order shows an error and can be retried without paying again', async ({ page }) => {
+    await mockCreateOrder(
+      page,
+      { status: 400, body: { success: false, message: 'Order could not be created' } },
+      orderCreated,
+    );
+    await openPayment(page);
+    await expect(payButton(page)).toBeEnabled();
+    await fillPaymentDetails(page, '4242424242424242');
+    await payButton(page).click();
+
+    await expect(page.getByText(/Order could not be created/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Payment received!' })).toHaveCount(0);
+    await expect(payButton(page)).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Retry placing order' }).click();
+    await expect(page.getByRole('heading', { name: 'Payment received!' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/^Order ID: ord_e2e_123/)).toBeVisible();
   });
 });

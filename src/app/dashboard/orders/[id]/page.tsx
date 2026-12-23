@@ -1,52 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Printer, Download, AlertCircle } from 'lucide-react';
-
-interface OrderDetail {
-  id: string;
-  date: string;
-  courses: Array<{ title: string; price: number }>;
-  subtotal: number;
-  tax: number;
-  total: number;
-  paymentMethod: string;
-  status: 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED';
-  buyerName: string;
-  buyerEmail: string;
-}
-
-const MOCK_DETAILS: Record<string, OrderDetail> = {
-  ord_001: {
-    id: 'ord_001',
-    date: '2024-12-01T10:00:00Z',
-    courses: [
-      { title: 'Introduction to Tailoring', price: 2900 },
-      { title: 'Advanced Pattern Making', price: 2000 },
-    ],
-    subtotal: 4900,
-    tax: 0,
-    total: 4900,
-    paymentMethod: 'Stellar (XLM)',
-    status: 'COMPLETED',
-    buyerName: 'Student User',
-    buyerEmail: 'student@example.com',
-  },
-  ord_002: {
-    id: 'ord_002',
-    date: '2024-11-15T14:30:00Z',
-    courses: [{ title: 'Cake Pricing Mastery', price: 2500 }],
-    subtotal: 2500,
-    tax: 0,
-    total: 2500,
-    paymentMethod: 'Card',
-    status: 'COMPLETED',
-    buyerName: 'Student User',
-    buyerEmail: 'student@example.com',
-  },
-};
+import { ArrowLeft, Printer, Download, AlertCircle, RefreshCw } from 'lucide-react';
+import { useOrder, isOrderNotFound } from '@/lib/hooks/use-orders';
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -66,25 +24,42 @@ export default function OrderReceiptPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const showRefund = searchParams.get('refund') === '1';
-  const [order, setOrder] = useState<OrderDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: order, isLoading, error, refetch, isRefetching } = useOrder(id);
   const [refundRequested, setRefundRequested] = useState(false);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setOrder(MOCK_DETAILS[id] ?? null);
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [id]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="max-w-2xl mx-auto">
         <div className="card p-8 animate-pulse space-y-4">
           <div className="h-6 bg-ink-100 rounded w-1/3" />
           <div className="h-4 bg-ink-100 rounded w-1/2" />
           <div className="h-4 bg-ink-100 rounded w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !isOrderNotFound(error)) {
+    return (
+      <div className="max-w-2xl mx-auto">
+        <div className="card p-10 text-center" role="alert">
+          <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
+          <p className="text-sm font-medium text-ink-700">We couldn&apos;t load this order</p>
+          <p className="text-xs text-ink-400 mt-1">Check your connection and try again.</p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <button
+              onClick={() => refetch()}
+              disabled={isRefetching}
+              className="btn-primary inline-flex items-center gap-2"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+              Try again
+            </button>
+            <Link href="/dashboard/orders" className="btn-secondary inline-flex">
+              <ArrowLeft className="w-4 h-4" />
+              Back to Orders
+            </Link>
+          </div>
         </div>
       </div>
     );

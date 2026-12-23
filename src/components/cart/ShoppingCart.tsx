@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag, X, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
@@ -9,7 +9,7 @@ import { useCartStore } from '@/lib/hooks/use-cart-store';
 import { useRestoreFocus } from '@/lib/hooks/use-restore-focus';
 import { promoCodesApi } from '@/lib/api/services';
 import { Button } from '@/components/ui/Button';
-import { formatUsdc } from '@/lib/utils';
+import { centsToDisplay, percentOf, applyDiscount, priceInCents } from '@/lib/utils/money';
 import { CheckoutErrorBoundary } from './CheckoutErrorBoundary';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -36,16 +36,24 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
   const [promoError, setPromoError] = useState<string | null>(null);
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
 
+  // All amounts below are in cents; getTotalPrice() already returns cents.
   const subtotal = getTotalPrice();
   const itemCount = items.length;
 
-  const discountAmount = appliedPromo
+  // A promo belongs to the current cart: drop it once the cart is emptied.
+  useEffect(() => {
+    if (itemCount === 0) setAppliedPromo(null);
+  }, [itemCount]);
+
+  const requestedDiscount = appliedPromo
     ? appliedPromo.discountType === 'PERCENTAGE'
-      ? (subtotal * appliedPromo.discountValue) / 100
-      // Cap fixed discounts at the subtotal so finalPrice never goes negative
-      : Math.min(appliedPromo.discountValue, subtotal)
+      ? percentOf(subtotal, appliedPromo.discountValue)
+      // Fixed promo values are in dollars, like course prices
+      : priceInCents(appliedPromo.discountValue)
     : 0;
-  const finalPrice = Math.max(0, subtotal - discountAmount);
+  // Cap discounts at the subtotal so finalPrice never goes negative
+  const finalPrice = applyDiscount(subtotal, requestedDiscount);
+  const discountAmount = subtotal - finalPrice;
 
   const handleCheckout = () => {
     setIsCheckingOut(true);
@@ -156,7 +164,7 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
                     by {item.course.instructor?.name || 'Hamplard Instructor'}
                   </p>
                   <p className="text-base font-bold text-hamplard-primary mt-2">
-                    {formatUsdc(item.course.price)}
+                    {centsToDisplay(priceInCents(item.course.price))}
                   </p>
                 </div>
 
@@ -223,7 +231,7 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
                   ✓ Promo applied: <code className="font-mono font-semibold">{appliedPromo.code}</code>
                 </p>
                 <p className="text-xs text-emerald-700 mt-1">
-                  Saving {formatUsdc(discountAmount)}
+                  Saving {centsToDisplay(discountAmount)}
                 </p>
               </div>
               <button
@@ -240,12 +248,12 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
               <span className="text-ink-600">Subtotal ({itemCount} course{itemCount !== 1 ? 's' : ''})</span>
-              <span className="font-semibold text-ink-900">{formatUsdc(subtotal)}</span>
+              <span className="font-semibold text-ink-900">{centsToDisplay(subtotal)}</span>
             </div>
             {appliedPromo && (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-emerald-700">Discount</span>
-                <span className="font-semibold text-emerald-700">-{formatUsdc(discountAmount)}</span>
+                <span className="font-semibold text-emerald-700">-{centsToDisplay(discountAmount)}</span>
               </div>
             )}
             <div className="flex items-center justify-between text-sm">
@@ -258,7 +266,7 @@ function ShoppingCartContent({ isOpen = true, onClose }: ShoppingCartProps) {
           <div className="pt-2 border-t border-ink-200">
             <div className="flex items-center justify-between mb-3">
               <span className="text-base font-semibold text-ink-900">Total</span>
-              <span className="text-xl font-bold text-hamplard-primary">{formatUsdc(finalPrice)}</span>
+              <span className="text-xl font-bold text-hamplard-primary">{centsToDisplay(finalPrice)}</span>
             </div>
 
             {/* Single checkout button */}

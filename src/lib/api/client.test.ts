@@ -1,191 +1,195 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import axios, { AxiosError } from 'axios';
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { apiClient } from './client';
 
-// Mock axios
-vi.mock('axios');
+vi.mock('@/lib/hooks/use-auth-store', () => ({
+  useAuthStore: { getState: () => ({ logout: vi.fn() }) },
+}));
+
+/** Outcome of one simulated request: an HTTP status, or `null` for a network timeout. */
+type Outcome = number | null;
+
+/**
+ * Replace the network layer with a fake adapter. Each call consumes the next
+ * outcome; the last one repeats once the list runs out.
+ */
+function mockAdapter(...outcomes: Outcome[]) {
+  // The interceptor mutates a failed request's config before retrying it, so
+  // record the retry header as it was when each attempt was sent.
+  const retryCounts: unknown[] = [];
+  const adapter = vi.fn(async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {
+    retryCounts.push(config.headers['X-Retry-Count']);
+    const outcome = outcomes[Math.min(adapter.mock.calls.length - 1, outcomes.length - 1)];
+    if (outcome === null) {
+      throw new AxiosError('timeout of 20000ms exceeded', 'ECONNABORTED', config);
+    }
+    const response: AxiosResponse = {
+      status: outcome,
+      statusText: '',
+      data: {},
+      headers: {},
+      config,
+    };
+    if (outcome >= 200 && outcome < 300) return response;
+    throw new AxiosError(
+      `Request failed with status code ${outcome}`,
+      AxiosError.ERR_BAD_RESPONSE,
+      config,
+      null,
+      response,
+    );
+  });
+  apiClient.defaults.adapter = adapter;
+  return Object.assign(adapter, { retryCounts });
+}
+
+/** Run the request to completion, flushing every back-off timer. */
+async function settle<T>(request: Promise<T>) {
+  const result = request.then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
+  await vi.runAllTimersAsync();
+  return result;
+}
 
 describe('API Client - Retry Logic', () => {
-  let mockInterceptors: any;
-  let requestInterceptor: any;
-  let responseInterceptor: any;
+  const originalAdapter = apiClient.defaults.adapter;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
-    // Setup mock interceptors
-    mockInterceptors = {
-      request: { use: vi.fn() },
-      response: { use: vi.fn() },
-    };
-
-    // Store references to interceptor callbacks
-    mockInterceptors.request.use.mockImplementation((successFn) => {
-      requestInterceptor = successFn;
-      return 0;
-    });
-
-    mockInterceptors.response.use.mockImplementation((successFn, errorFn) => {
-      responseInterceptor = { successFn, errorFn };
-      return 0;
-    });
-
-    (axios.create as any).mockReturnValue({
-      interceptors: mockInterceptors,
-      request: vi.fn(),
-    });
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    vi.unmock('axios');
+    vi.useRealTimers();
+    apiClient.defaults.adapter = originalAdapter;
   });
 
-  describe('isRetryable behavior', () => {
-    it('retries GET requests on network timeout (no response)', async () => {
-      // This tests the logic inside the response interceptor
-      // GET requests with no response should be retryable
-      const error = new AxiosError('timeout', 'ECONNABORTED');
-      error.config = { method: 'GET' } as any;
-      error.response = undefined;
+  describe('network timeouts (no response)', () => {
+    it('retries GET requests up to 3 times', async () => {
+      const adapter = mockAdapter(null);
 
-      // The error should be retryable (logic in client.ts isRetryable)
-      // We test this indirectly through the actual apiClient
-      expect(error.response).toBeUndefined();
-      expect(error.config?.method?.toUpperCase()).toBe('GET');
+      const result = await settle(apiClient.get('/courses'));
+
+      expect(result.ok).toBe(false);
+      expect(adapter).toHaveBeenCalledTimes(4);
     });
 
-    it('does not retry POST requests on network timeout', async () => {
-      // POST requests without Idempotency-Key should not retry on timeout
-      const error = new AxiosError('timeout', 'ECONNABORTED');
-      error.config = { method: 'POST' } as any;
-      error.response = undefined;
+    it('retries HEAD and OPTIONS requests', async () => {
+      const head = mockAdapter(null, 200);
+      expect((await settle(apiClient.head('/courses'))).ok).toBe(true);
+      expect(head).toHaveBeenCalledTimes(2);
 
-      expect(error.response).toBeUndefined();
-      expect(error.config?.method?.toUpperCase()).toBe('POST');
+      const options = mockAdapter(null, 200);
+      expect((await settle(apiClient.options('/courses'))).ok).toBe(true);
+      expect(options).toHaveBeenCalledTimes(2);
     });
 
-    it('retries POST requests with Idempotency-Key header on timeout', async () => {
-      // POST with Idempotency-Key should retry
-      const error = new AxiosError('timeout', 'ECONNABORTED');
-      error.config = {
-        method: 'POST',
-        headers: { 'Idempotency-Key': 'unique-key-123' },
-      } as any;
-      error.response = undefined;
+    it.each(['post', 'put', 'patch', 'delete'] as const)(
+      'does not retry %s without an Idempotency-Key',
+      async (method) => {
+        const adapter = mockAdapter(null);
 
-      expect(error.response).toBeUndefined();
-      expect(error.config?.method?.toUpperCase()).toBe('POST');
-      expect(error.config?.headers?.['Idempotency-Key']).toBe('unique-key-123');
-    });
+        const result = await settle(apiClient.request({ method, url: '/orders' }));
 
-    it('does not retry 400 (Bad Request)', () => {
-      const error = new AxiosError('Bad Request');
-      error.config = { method: 'GET' } as any;
-      error.response = { status: 400, data: {} } as any;
+        expect(result.ok).toBe(false);
+        expect(adapter).toHaveBeenCalledTimes(1);
+      },
+    );
 
-      expect(error.response?.status).toBe(400);
-      // 400 is in NO_RETRY_STATUSES, so should not retry
-    });
+    it('retries POST when an Idempotency-Key header is present', async () => {
+      const adapter = mockAdapter(null, 201);
 
-    it('does not retry 401 (Unauthorized)', () => {
-      const error = new AxiosError('Unauthorized');
-      error.config = { method: 'GET' } as any;
-      error.response = { status: 401, data: {} } as any;
+      const result = await settle(
+        apiClient.post('/orders', {}, { headers: { 'Idempotency-Key': 'unique-key-123' } }),
+      );
 
-      expect(error.response?.status).toBe(401);
-      // 401 is in NO_RETRY_STATUSES, so should not retry
-    });
-
-    it('retries 429 (Rate Limited)', () => {
-      const error = new AxiosError('Too Many Requests');
-      error.config = { method: 'GET' } as any;
-      error.response = { status: 429, data: {} } as any;
-
-      expect(error.response?.status).toBe(429);
-      // 429 is in RETRYABLE_STATUSES, so should retry
-    });
-
-    it('retries 503 (Service Unavailable)', () => {
-      const error = new AxiosError('Service Unavailable');
-      error.config = { method: 'GET' } as any;
-      error.response = { status: 503, data: {} } as any;
-
-      expect(error.response?.status).toBe(503);
-      // 503 is in RETRYABLE_STATUSES, so should retry
+      expect(result.ok).toBe(true);
+      expect(adapter).toHaveBeenCalledTimes(2);
+      expect(adapter.mock.calls[1][0].headers['Idempotency-Key']).toBe('unique-key-123');
     });
   });
 
-  describe('HTTP method handling', () => {
-    it('allows retry for idempotent methods (GET)', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'GET' } as any;
-      error.response = undefined;
+  describe('HTTP error statuses', () => {
+    it.each([400, 401, 403, 404, 500])('does not retry a GET that fails with %i', async (status) => {
+      const adapter = mockAdapter(status);
 
-      // GET is idempotent
-      expect(error.config?.method?.toUpperCase()).toBe('GET');
+      const result = await settle(apiClient.get('/courses'));
+
+      expect(result.ok).toBe(false);
+      expect(adapter).toHaveBeenCalledTimes(1);
     });
 
-    it('allows retry for idempotent methods (HEAD)', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'HEAD' } as any;
-      error.response = undefined;
+    it.each([429, 503])('retries a GET that fails with %i until it succeeds', async (status) => {
+      const adapter = mockAdapter(status, 200);
 
-      // HEAD is idempotent
-      expect(error.config?.method?.toUpperCase()).toBe('HEAD');
+      const result = await settle(apiClient.get('/courses'));
+
+      expect(result.ok).toBe(true);
+      expect(adapter).toHaveBeenCalledTimes(2);
     });
 
-    it('allows retry for idempotent methods (OPTIONS)', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'OPTIONS' } as any;
-      error.response = undefined;
+    it.each([429, 503])('does not retry a POST that fails with %i', async (status) => {
+      const adapter = mockAdapter(status);
 
-      // OPTIONS is idempotent
-      expect(error.config?.method?.toUpperCase()).toBe('OPTIONS');
+      const result = await settle(apiClient.post('/orders', {}));
+
+      expect(result.ok).toBe(false);
+      expect(adapter).toHaveBeenCalledTimes(1);
     });
 
-    it('prevents retry for POST without idempotency header', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'POST', headers: {} } as any;
-      error.response = undefined;
+    it('does not retry a POST that fails with 400', async () => {
+      const adapter = mockAdapter(400);
 
-      expect(error.config?.method?.toUpperCase()).toBe('POST');
-      expect(error.config?.headers?.['Idempotency-Key']).toBeUndefined();
+      const result = await settle(apiClient.post('/orders', {}));
+
+      expect(result.ok).toBe(false);
+      expect(adapter).toHaveBeenCalledTimes(1);
     });
 
-    it('prevents retry for PATCH without idempotency header', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'PATCH', headers: {} } as any;
-      error.response = undefined;
+    it('gives up after 3 retries and rejects with the last error', async () => {
+      const adapter = mockAdapter(503);
 
-      expect(error.config?.method?.toUpperCase()).toBe('PATCH');
-      expect(error.config?.headers?.['Idempotency-Key']).toBeUndefined();
-    });
+      const result = await settle(apiClient.get('/courses'));
 
-    it('prevents retry for DELETE without idempotency header', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'DELETE', headers: {} } as any;
-      error.response = undefined;
-
-      expect(error.config?.method?.toUpperCase()).toBe('DELETE');
-      expect(error.config?.headers?.['Idempotency-Key']).toBeUndefined();
+      expect(adapter).toHaveBeenCalledTimes(4);
+      expect(result.ok).toBe(false);
+      expect(!result.ok && (result.error as AxiosError).response?.status).toBe(503);
     });
   });
 
-  describe('case insensitivity', () => {
-    it('handles lowercase method names', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'get' } as any;
-      error.response = undefined;
+  describe('back-off', () => {
+    it('waits 1 s, 2 s, then 4 s between attempts', async () => {
+      const adapter = mockAdapter(503);
+      const request = apiClient.get('/courses').catch((error: unknown) => error);
 
-      expect(error.config?.method?.toUpperCase()).toBe('GET');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(adapter).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(adapter).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(adapter).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(adapter).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(adapter).toHaveBeenCalledTimes(3);
+
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(adapter).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(adapter).toHaveBeenCalledTimes(4);
+
+      await request;
     });
 
-    it('handles mixed case method names', () => {
-      const error = new AxiosError('timeout');
-      error.config = { method: 'Post' } as any;
-      error.response = undefined;
+    it('tags each retry with an X-Retry-Count header', async () => {
+      const adapter = mockAdapter(503, 503, 200);
 
-      expect(error.config?.method?.toUpperCase()).toBe('POST');
+      await settle(apiClient.get('/courses'));
+
+      expect(adapter.retryCounts).toEqual([undefined, '1', '2']);
     });
   });
 });
