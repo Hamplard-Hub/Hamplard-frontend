@@ -3,7 +3,7 @@ import { CheckoutContent } from '@/components/checkout/CheckoutContent';
 
 export const metadata: Metadata = {
   title: 'Checkout',
-  description: 'Complete your Hamplard course purchase securely with card or PayPal.',
+  description: 'Complete your Hamplard course purchase securely by card.',
 };
 
 export default function CheckoutPage() {

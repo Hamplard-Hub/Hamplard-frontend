@@ -52,7 +52,10 @@ export interface PaymentFormProps {
   onConfirmPayment?: (paymentMethod: PaymentMethod) => Promise<void>;
   onSuccess?: (paymentMethod: PaymentMethod) => void;
   onMobileMoneySuccess?: (paymentId: string) => void;
-  /** Called when the learner commits to PayPal instead of a card. */
+  /**
+   * Called when the learner commits to PayPal instead of a card. PayPal is only
+   * offered when this is provided or `NEXT_PUBLIC_ENABLE_PAYPAL` is `'true'`.
+   */
   onPayPalSelected?: () => void;
   className?: string;
 }
@@ -99,6 +102,12 @@ const EMPTY_BILLING: BillingDetails = {
   country: 'NG',
 };
 
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'card', label: 'Credit or debit card', hint: 'Visa, Mastercard, Amex' },
+  { value: 'mobile-money', label: 'Mobile money', hint: 'M-Pesa, MTN MoMo, Airtel Money' },
+  { value: 'paypal', label: 'PayPal', hint: 'Pay with your PayPal balance' },
+] as const;
+
 /** Blank message so the label reads as required without repeating the field name. */
 const REQUIRED = 'This field is required.';
 
@@ -135,6 +144,11 @@ export function PaymentForm({
   const isBusy = isProcessing || walletOpen;
   const isDone = status === 'succeeded';
   const stripeUnavailable = !isStripeConfigured();
+  const payPalEnabled =
+    Boolean(onPayPalSelected) || process.env.NEXT_PUBLIC_ENABLE_PAYPAL === 'true';
+  const methodOptions: ReadonlyArray<(typeof PAYMENT_METHOD_OPTIONS)[number]> = payPalEnabled
+    ? PAYMENT_METHOD_OPTIONS
+    : PAYMENT_METHOD_OPTIONS.filter((option) => option.value !== 'paypal');
 
   const updateBilling = (key: keyof BillingDetails, value: string) => {
     setBilling((prev) => ({ ...prev, [key]: value }));
@@ -268,14 +282,8 @@ export function PaymentForm({
       {/* Payment method choice */}
       <fieldset className="space-y-3" disabled={isBusy}>
         <legend className="text-sm font-semibold text-ink-900">Payment method</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(
-            [
-              { value: 'card', label: 'Credit or debit card', hint: 'Visa, Mastercard, Amex' },
-              { value: 'mobile-money', label: 'Mobile money', hint: 'M-Pesa, MTN MoMo, Airtel Money' },
-              { value: 'paypal', label: 'PayPal', hint: 'Pay with your PayPal balance' },
-            ] as const
-          ).map((option) => (
+        <div className={cn('grid gap-3', methodOptions.length > 1 && 'sm:grid-cols-2')}>
+          {methodOptions.map((option) => (
             <label
               key={option.value}
               htmlFor={`${fieldId}-method-${option.value}`}
