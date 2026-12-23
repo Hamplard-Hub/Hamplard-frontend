@@ -66,6 +66,22 @@ npm install
 npm run dev                   # → http://localhost:3001
 ```
 
+### Environment variables
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Production | `http://localhost:3000/api/v1` | API base URL; the client warns in production if unset. |
+| `NEXT_PUBLIC_STELLAR_NETWORK` | No | `testnet` | Stellar network for on-chain actions. |
+| `NEXT_PUBLIC_STELLAR_RPC_URL` | On-chain actions | None | Soroban RPC endpoint. |
+| `NEXT_PUBLIC_CONTRACT_ID` | On-chain actions | None | Stellar contract used by on-chain actions. |
+| `NEXT_PUBLIC_USDC_ADDRESS` | Course creation and pricing | None | USDC asset address. |
+| `NEXT_PUBLIC_SITE_URL` | No | `https://hamplard.com` | Canonical site URL. |
+| `NEXT_PUBLIC_TWITTER_HANDLE` | No | None | Optional handle; `twitter:site` is omitted when unset. |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | No | None | Stripe key; card payments are disabled when unset. |
+| `REVALIDATION_SECRET` | No | None | Server-only; `/api/revalidate` returns HTTP 500 when unset. |
+
+Next.js manages `NODE_ENV`; `npm run build:analyze` sets `ANALYZE=true`.
+
 Install [Freighter](https://freighter.app) and switch it to Testnet.
 
 ---
