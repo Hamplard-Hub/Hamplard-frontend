@@ -39,12 +39,23 @@ export function CheckoutContent() {
   };
 
   const handlePaymentSuccess = async (paymentMethod: PaymentMethod) => {
+    await completeCheckout({ paymentMethodId: paymentMethod.id });
+  };
+
+  const handleMobileMoneySuccess = async (transactionId: string) => {
+    await completeCheckout({ mobileMoneyTransactionId: transactionId });
+  };
+
+  const completeCheckout = async (payment: {
+    paymentMethodId?: string;
+    mobileMoneyTransactionId?: string;
+  }) => {
     try {
       // Create order on backend
       const orderId = await createOrder({
         items,
         totalCents,
-        paymentMethodId: paymentMethod.id,
+        ...payment,
         promoCode: promoCents > 0 ? 'applied' : undefined,
       });
 
@@ -96,7 +107,7 @@ export function CheckoutContent() {
           <section className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
             <h1 className="text-xl font-semibold text-ink-900">Payment</h1>
             <p className="mt-1 text-sm text-ink-600">
-              Pay with Apple Pay, Google Pay, or your card to complete the purchase.
+              Pay with a card, mobile money, Apple Pay, or Google Pay to complete the purchase.
             </p>
 
             {paymentError && (
@@ -109,6 +120,7 @@ export function CheckoutContent() {
               <PaymentForm
                 amount={totalCents}
                 onSuccess={handlePaymentSuccess}
+                onMobileMoneySuccess={handleMobileMoneySuccess}
                 className="mt-6"
               />
             </StripeProviderDynamic>
@@ -169,7 +181,8 @@ export function CheckoutContent() {
 async function createOrder(payload: {
   items: CartItem[];
   totalCents: number;
-  paymentMethodId: string;
+  paymentMethodId?: string;
+  mobileMoneyTransactionId?: string;
   promoCode?: string;
 }): Promise<string> {
   // TODO: Replace with actual backend API call once payment service is integrated
