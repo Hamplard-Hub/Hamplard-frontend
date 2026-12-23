@@ -3,15 +3,28 @@
 import { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Clock, Heart, Star, Users } from 'lucide-react';
-import {
-  cn, courseTotalMins, formatUsdc, levelChip,
-} from '@/lib/utils';
 import { useIsWishlisted, useWishlistStore } from '@/lib/hooks/use-wishlist-store';
 import { useCompareStore } from '@/lib/hooks/use-compare-store';
 import { useHoverPrefetch } from '@/lib/hooks/useHoverPrefetch';
 import { courseInstructorPath } from '@/lib/instructors';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { currencyApi } from '@/lib/api/services';
 import type { Course } from '@/types';
+import {
+  CURRENCY_PREFERENCE_CHANGED_EVENT,
+  DISPLAY_CURRENCIES,
+  cn,
+  courseTotalMins,
+  detectCurrencyFromLocale,
+  formatLocalCurrency,
+  formatUsdc,
+  getPreferredCurrency,
+  isDisplayCurrency,
+  levelChip,
+  savePreferredCurrency,
+  type CurrencyRates,
+  type DisplayCurrency,
+} from '@/lib/utils';
 
 type BadgeVariant = 'bestseller' | 'new' | 'hot';
 
@@ -56,6 +69,9 @@ export function CourseCard({
   const compareCount = useCompareStore((state) => state.courses.length);
   const [isHovered, setIsHovered]     = useState(false);
   const [showPreview, setShowPreview]  = useState(false);
+  const [displayCurrency, setDisplayCurrency] = useState<DisplayCurrency>('USD');
+  const [currencyRates, setCurrencyRates] = useState<CurrencyRates | null>(null);
+  const [currencyRatesUnavailable, setCurrencyRatesUnavailable] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const badge        = course.badge as BadgeVariant | undefined;
@@ -98,6 +114,40 @@ export function CourseCard({
   useEffect(() => {
     return () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); };
   }, []);
+
+  useEffect(() => {
+    const initialCurrency = getPreferredCurrency() ?? detectCurrencyFromLocale();
+    setDisplayCurrency(initialCurrency);
+
+    const handleCurrencyPreferenceChange = (event: Event) => {
+      const selectedCurrency = (event as CustomEvent<string>).detail;
+      if (isDisplayCurrency(selectedCurrency)) setDisplayCurrency(selectedCurrency);
+    };
+    window.addEventListener(CURRENCY_PREFERENCE_CHANGED_EVENT, handleCurrencyPreferenceChange);
+
+    let cancelled = false;
+    if (!freeCta) {
+      currencyApi
+        .getRates()
+        .then((rates) => {
+          if (!cancelled) {
+            setCurrencyRates(rates);
+            setCurrencyRatesUnavailable(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setCurrencyRatesUnavailable(true);
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(
+        CURRENCY_PREFERENCE_CHANGED_EVENT,
+        handleCurrencyPreferenceChange,
+      );
+    };
+  }, [course.price, freeCta]);
 
   return (
     <div className="group block relative">
@@ -265,24 +315,62 @@ export function CourseCard({
                 Enroll Free
               </span>
             ) : (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-base font-bold text-ink-900">
-                    {formatUsdc(course.price)}
-                    <span className="text-xs font-normal text-ink-400 ml-1">USDC</span>
-                  </span>
-
+              <div className="relative z-10 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  {currencyRates ? (
+                    <p className="text-base font-bold text-ink-900">
+                      ≈ {formatLocalCurrency(course.price, displayCurrency, currencyRates)}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-ink-400">
+                      {currencyRatesUnavailable
+                        ? 'Local conversion unavailable'
+                        : 'Loading local estimate'}
+                    </p>
+                  )}
+                  <p className="mt-0.5 text-xs text-ink-500">
+                    {formatUsdc(course.price)} USDC
+                  </p>
                   {hasDiscount && course.originalPrice != null && (
-                    <>
-                      <span className="text-sm text-ink-400 line-through">
-                        {formatUsdc(course.originalPrice)}
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="text-xs text-ink-400 line-through">
+                        {currencyRates
+                          ? formatLocalCurrency(
+                              course.originalPrice,
+                              displayCurrency,
+                              currencyRates,
+                            )
+                          : formatUsdc(course.originalPrice)}
                       </span>
                       <span className="text-xs font-semibold text-rose-600">
                         -{discountPct}%
                       </span>
-                    </>
+                    </div>
                   )}
                 </div>
+
+                <label className="shrink-0">
+                  <span className="sr-only">Display currency for {course.title}</span>
+                  <select
+                    aria-label={`Display currency for ${course.title}`}
+                    value={displayCurrency}
+                    onClick={(event) => event.stopPropagation()}
+                    onChange={(event) => {
+                      const selectedCurrency = event.target.value;
+                      if (isDisplayCurrency(selectedCurrency)) {
+                        setDisplayCurrency(selectedCurrency);
+                        savePreferredCurrency(selectedCurrency);
+                      }
+                    }}
+                    className="rounded-md border border-ink-200 bg-white px-2 py-1 text-xs text-ink-700 focus:border-hamplard-primary focus:outline-none focus:ring-2 focus:ring-hamplard-primary/30"
+                  >
+                    {DISPLAY_CURRENCIES.map((currency) => (
+                      <option key={currency.code} value={currency.code}>
+                        {currency.code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 {course.status === 'ACTIVE' && (
                   <span className="text-xs font-medium text-saffron-600 bg-saffron-50 px-2 py-0.5 rounded-lg">
