@@ -394,13 +394,42 @@ export const instructorsApi = {
 };
 
 // ----------------------------------------------------------
+// Pending-enrollment recovery (sessionStorage)
+// ----------------------------------------------------------
+const PENDING_ENROLLMENT_KEY = 'hamplard_pending_enrollment';
+
+export interface PendingEnrollment {
+  courseId: string;
+  txHash: string;
+}
+
+export const getPendingEnrollment = (): PendingEnrollment | null => {
+  if (!isBrowser) return null;
+  try {
+    const raw = sessionStorage.getItem(PENDING_ENROLLMENT_KEY);
+    return raw ? (JSON.parse(raw) as PendingEnrollment) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const savePendingEnrollment = (pending: PendingEnrollment): void => {
+  if (!isBrowser) return;
+  sessionStorage.setItem(PENDING_ENROLLMENT_KEY, JSON.stringify(pending));
+};
+
+export const clearPendingEnrollment = (): void => {
+  if (!isBrowser) return;
+  sessionStorage.removeItem(PENDING_ENROLLMENT_KEY);
+};
+
+// ----------------------------------------------------------
 // Enrollments
 // ----------------------------------------------------------
 export const enrollmentsApi = {
   create: async (payload: {
     courseId: string;
     txHash: string;
-    amountPaid: number;
   }): Promise<Enrollment> => {
     const { data } = await apiClient.post<ApiResponse<Enrollment>>(
       "/enrollments",
