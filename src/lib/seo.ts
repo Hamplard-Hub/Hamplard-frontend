@@ -26,6 +26,7 @@ export const DISALLOWED_PATHS = [
   '/gift/claim',
   '/checkout',
   '/cart',
+  '/compare',
   '/reset-password',
 ];
 

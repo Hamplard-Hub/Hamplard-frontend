@@ -27,6 +27,20 @@ export async function getCourseForMetadata(id: string): Promise<Course | null> {
   }
 }
 
+export async function getBundleForMetadata(slug: string): Promise<Bundle | null> {
+  if (!slug?.trim()) return null;
+  try {
+    const res = await fetch(`${API_URL}/bundles/${encodeURIComponent(slug)}`, {
+      next: { revalidate: REVALIDATE },
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return (body?.data as Bundle) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Published courses for the sitemap. Paginated payloads are `data.data` + `data.meta`. */
 export async function getCoursesForSitemap(limit = 200): Promise<Course[]> {
   try {
