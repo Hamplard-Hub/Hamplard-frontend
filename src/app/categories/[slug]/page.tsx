@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { buildMetadata } from '@/lib/seo';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Users, Star, BookOpen, ArrowRight } from 'lucide-react';
@@ -37,10 +38,11 @@ export async function generateMetadata({
   params: { slug: string };
 }): Promise<Metadata> {
   const meta = getCategoryMeta(params.slug);
-  return {
+  return buildMetadata({
     title: `${meta.name} Courses`,
     description: meta.description,
-  };
+    path: `/categories/${params.slug}`,
+  });
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
