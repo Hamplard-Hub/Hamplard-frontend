@@ -47,7 +47,11 @@ export default function CourseDetailPage() {
     setEnrolling(true);
     try {
       setTxStep('Signing payment in Freighter…');
-      const txHash = await enrollInCourse({ callerAddress: address, courseId: id });
+      const txHash = await enrollInCourse({
+        callerAddress: address,
+        courseId: id,
+        maxPrice: usdcToStroops(course.price),
+      });
 
       setTxStep('Registering enrollment…');
       await enrollmentsApi.create({

@@ -8,6 +8,7 @@
  */
 
 import { signTx } from './freighter';
+import { createHamplardContractBindings } from './hamplard.generated';
 import type { SorobanRpc, xdr } from '@stellar/stellar-sdk';
 
 const RPC_URL     = process.env.NEXT_PUBLIC_STELLAR_RPC_URL!;
@@ -39,7 +40,7 @@ const getRpc = async () => {
   return _rpc;
 };
 
-async function invokeContract(caller: string, method: string, args: xdr.ScVal[]): Promise<string> {
+async function invokeContract(caller: string, operation: xdr.InvokeHostFunctionOp): Promise<string> {
   const sdk = await getStellarSdk();
   const rpc = await getRpc();
   const passphrase = await getPassphrase();
@@ -48,7 +49,7 @@ async function invokeContract(caller: string, method: string, args: xdr.ScVal[])
   const account  = await rpc.getAccount(caller);
 
   const tx = new sdk.TransactionBuilder(account, { fee: sdk.BASE_FEE, networkPassphrase: passphrase })
-    .addOperation(contract.call(method, ...args))
+    .addOperation(operation)
     .setTimeout(30)
     .build();
 
@@ -86,12 +87,16 @@ async function waitForTx(hash: string): Promise<string> {
 export async function enrollInCourse(params: {
   callerAddress: string;
   courseId: string;
+  maxPrice: bigint;
 }): Promise<string> {
   const sdk = await getStellarSdk();
-  return invokeContract(params.callerAddress, 'enroll', [
-    new sdk.Address(params.callerAddress).toScVal(),
-    sdk.nativeToScVal(params.courseId, { type: 'string' }),
-  ]);
+  const contract = new sdk.Contract(CONTRACT_ID);
+  const bindings = createHamplardContractBindings(sdk, contract);
+  return invokeContract(params.callerAddress, bindings.enroll({
+    student: params.callerAddress,
+    courseId: params.courseId,
+    maxPrice: params.maxPrice,
+  }));
 }
 
 /**
@@ -102,14 +107,22 @@ export async function registerCourseOnChain(params: {
   courseId: string;
   price: bigint;
   tokenAddress: string;
+  contentHash: Uint8Array;
+  categories: string[];
+  maxCapacity?: number | null;
   platformFeePct?: number;
 }): Promise<string> {
   const sdk = await getStellarSdk();
-  return invokeContract(params.callerAddress, 'register_course', [
-    new sdk.Address(params.callerAddress).toScVal(),
-    sdk.nativeToScVal(params.courseId, { type: 'string' }),
-    sdk.nativeToScVal(params.price, { type: 'i128' }),
-    new sdk.Address(params.tokenAddress).toScVal(),
-    sdk.nativeToScVal(params.platformFeePct ?? 0, { type: 'u32' }),
-  ]);
+  const contract = new sdk.Contract(CONTRACT_ID);
+  const bindings = createHamplardContractBindings(sdk, contract);
+  return invokeContract(params.callerAddress, bindings.registerCourse({
+    instructor: params.callerAddress,
+    courseId: params.courseId,
+    price: params.price,
+    token: params.tokenAddress,
+    platformFeePct: params.platformFeePct ?? 0,
+    maxCapacity: params.maxCapacity ?? null,
+    contentHash: params.contentHash,
+    categories: params.categories,
+  }));
 }
