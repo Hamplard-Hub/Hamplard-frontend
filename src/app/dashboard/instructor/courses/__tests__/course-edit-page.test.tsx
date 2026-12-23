@@ -1,22 +1,15 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/test/msw/server';
+import { getApiUrl } from '@/lib/api/config';
+import type { Course } from '@/types';
 
-const { getCourse, updateCourse, submitForReview, getCategories } = vi.hoisted(() => ({
-  getCourse: vi.fn(),
-  updateCourse: vi.fn(),
-  submitForReview: vi.fn(),
-  getCategories: vi.fn(),
-}));
-
-vi.mock('@/lib/api/services', () => ({
-  coursesApi: {
-    get: getCourse,
-    update: updateCourse,
-    submitForReview,
-    getCategories,
-  },
-}));
+const apiUrl = getApiUrl().replace(/\/+$/, '');
+let updateRequest: Partial<Course> | undefined;
+let updatedCourseId: string | undefined;
+let submittedCourseId: string | undefined;
 
 const { toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -41,7 +34,6 @@ vi.mock('@/components/instructor/CurriculumBuilder', () => ({
 }));
 
 import CourseEditPage from '../[id]/edit/page';
-import type { Course } from '@/types';
 
 const COURSE = {
   id: 'course-1',
@@ -76,10 +68,26 @@ const COURSE = {
 describe('Instructor course edit page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getCourse.mockResolvedValue(COURSE);
-    updateCourse.mockResolvedValue(COURSE);
-    submitForReview.mockResolvedValue(COURSE);
-    getCategories.mockResolvedValue([{ id: 'c1', name: 'Tailoring' }]);
+    updateRequest = undefined;
+    updatedCourseId = undefined;
+    submittedCourseId = undefined;
+    server.use(
+      http.patch(`${apiUrl}/courses/:id`, async ({ request, params }) => {
+        updatedCourseId = String(params.id);
+        updateRequest = (await request.json()) as Partial<Course>;
+        return HttpResponse.json({
+          success: true,
+          data: { ...COURSE, ...updateRequest, id: String(params.id) },
+        });
+      }),
+      http.post(`${apiUrl}/courses/:id/submit`, ({ params }) => {
+        submittedCourseId = String(params.id);
+        return HttpResponse.json({
+          success: true,
+          data: { ...COURSE, id: String(params.id), status: 'PENDING' },
+        });
+      }),
+    );
   });
 
   it('renders the five course sections', async () => {
@@ -116,9 +124,9 @@ describe('Instructor course edit page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
 
-    await waitFor(() => expect(updateCourse).toHaveBeenCalledTimes(1));
-    expect(updateCourse.mock.calls[0][0]).toBe('course-1');
-    expect(updateCourse.mock.calls[0][1]).toMatchObject({
+    await waitFor(() => expect(updateRequest).toBeDefined());
+    expect(updatedCourseId).toBe('course-1');
+    expect(updateRequest).toMatchObject({
       title: 'Tailoring fundamentals v2',
     });
   });
@@ -164,7 +172,7 @@ describe('Instructor course edit page', () => {
         'true',
       ),
     );
-    expect(updateCourse).not.toHaveBeenCalled();
+    expect(updateRequest).toBeUndefined();
   });
 
   it('submits the course for review', async () => {
@@ -174,8 +182,8 @@ describe('Instructor course edit page', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: /submit for review/i })[0]);
 
-    await waitFor(() => expect(submitForReview).toHaveBeenCalledWith('course-1'));
-    expect(updateCourse).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(submittedCourseId).toBe('course-1'));
+    expect(updateRequest).toBeDefined();
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/instructor/courses'));
   });
 });

@@ -1,5 +1,5 @@
-import type { Bundle, Category, Course, InstructorProfile, Review } from '@/types';
-import { aggregateInstructor, instructorKey } from '@/lib/instructors';
+import type { Bundle, Category, Course, Instructor, InstructorProfile, Review } from '@/types';
+import { aggregateInstructor, aggregateInstructors, instructorKey } from '@/lib/instructors';
 
 /**
  * Server-side reads used by `generateMetadata` and the sitemap.
@@ -79,6 +79,91 @@ export async function getCategoriesForSitemap(): Promise<Category[]> {
 
     const body = await res.json();
     return Array.isArray(body?.data) ? (body.data as Category[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Public instructors for the sitemap.
+ *
+ * The public instructors endpoint is optional; when it is unavailable the
+ * directory is derived from the published courses, matching the client-side
+ * fallback used by the `/instructors` page.
+ */
+export async function getInstructorsForSitemap(limit = 200): Promise<Instructor[]> {
+  try {
+    const instructors: Instructor[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    while (page <= totalPages) {
+      const res = await fetch(`${API_URL}/instructors?page=${page}&limit=${limit}`, {
+        next: { revalidate: REVALIDATE },
+      });
+      if (!res.ok) break;
+
+      const body = await res.json();
+      const pageData = body?.data;
+      const items = Array.isArray(pageData?.data)
+        ? (pageData.data as Instructor[])
+        : Array.isArray(pageData)
+          ? (pageData as Instructor[])
+          : null;
+
+      if (!items || items.length === 0) break;
+
+      instructors.push(...items);
+      totalPages = Number(pageData?.meta?.totalPages ?? body?.meta?.totalPages) || page;
+      page += 1;
+    }
+
+    if (instructors.length > 0) {
+      return Array.from(new Map(instructors.map((instructor) => [instructor.id, instructor])).values());
+    }
+  } catch {
+    // Fall through to the course-derived directory below.
+  }
+
+  const courses = await getCoursesForSitemap(100);
+  return aggregateInstructors(courses);
+}
+
+/** Public course bundles for the sitemap. */
+export async function getBundlesForSitemap(limit = 200): Promise<Bundle[]> {
+  try {
+    const bundles: Bundle[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    while (page <= totalPages) {
+      const res = await fetch(`${API_URL}/bundles?page=${page}&limit=${limit}`, {
+        next: { revalidate: REVALIDATE },
+      });
+      if (!res.ok) return bundles;
+
+      const body = await res.json();
+      const pageData = body?.data;
+      const items = Array.isArray(pageData?.data)
+        ? (pageData.data as Bundle[])
+        : Array.isArray(pageData)
+          ? (pageData as Bundle[])
+          : null;
+
+      if (!items || items.length === 0) break;
+
+      bundles.push(...items);
+      totalPages = Number(pageData?.meta?.totalPages ?? body?.meta?.totalPages) || page;
+      page += 1;
+    }
+
+    return Array.from(
+      new Map(
+        bundles
+          .filter((bundle) => Boolean(bundle.slug))
+          .map((bundle) => [bundle.slug, bundle]),
+      ).values(),
+    );
   } catch {
     return [];
   }

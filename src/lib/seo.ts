@@ -38,13 +38,28 @@ export const PUBLIC_ROUTES: Array<{
 }> = [
     { path: '/', changeFrequency: 'daily', priority: 1 },
     { path: '/courses', changeFrequency: 'daily', priority: 0.9 },
+    { path: '/courses/top-rated', changeFrequency: 'weekly', priority: 0.7 },
+    { path: '/courses/new', changeFrequency: 'weekly', priority: 0.7 },
+    { path: '/courses/free', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/instructors', changeFrequency: 'daily', priority: 0.8 },
+    { path: '/blog', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/pricing', changeFrequency: 'monthly', priority: 0.7 },
+    { path: '/teach', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/teams', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/leaderboard', changeFrequency: 'weekly', priority: 0.5 },
+    { path: '/about', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/signup', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/help', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/login', changeFrequency: 'yearly', priority: 0.3 },
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
+    { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
   ];
+
+/** Published blog articles, mirrored from `src/app/blog/[slug]/page.tsx`. */
+export const BLOG_POSTS: Array<{ slug: string; publishedAt: string }> = [
+  { slug: 'how-to-price-your-cakes', publishedAt: '2024-12-10' },
+  { slug: 'starting-a-tailoring-business', publishedAt: '2024-11-28' },
+];
 
 export function absoluteUrl(path: string = '/'): string {
   const safePath = path || '/';

@@ -6,6 +6,7 @@ import { User, Mail, Pencil, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { usersApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
 import { AvatarUpload } from '@/components/ui/AvatarUpload';
 import { Breadcrumb } from '@/components/ui';
 import { ProfileCompletion } from '@/components/dashboard/ProfileCompletion';
@@ -25,6 +26,14 @@ export default function ProfilePage() {
   const [name,  setName]  = useState('');
   const [email, setEmail] = useState('');
   const [bio,   setBio]   = useState('');
+
+  useUnsavedChanges(
+    Boolean(me && (
+      name !== (me.name ?? '') ||
+      email !== (me.email ?? '') ||
+      bio !== (me.bio ?? '')
+    )),
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -54,6 +63,9 @@ export default function ProfilePage() {
         bio:   bio.trim()   || undefined,
       });
       setMe(updated);
+      setName(updated.name ?? '');
+      setEmail(updated.email ?? '');
+      setBio(updated.bio ?? '');
       updateUser({ name: updated.name, email: updated.email });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);

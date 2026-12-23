@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
@@ -56,7 +56,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 'use client';
 
-// Mock courses data — in production, fetch from API
+// Mock courses data â€” in production, fetch from API
 const MOCK_COURSES: Course[] = [
   {
     id: 'course-1',
@@ -257,6 +257,7 @@ function SearchPageContent() {
     setQuery,
     sortBy,
     selectedCategories,
+    setCategories,
     toggleCategory,
     selectedLevels,
     selectedDurations,
@@ -275,15 +276,14 @@ function SearchPageContent() {
   const [showFilters, setShowFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize search from URL params
+  // Initialize search from URL params. setCategories is idempotent, so
+  // navigating ?category=a -> ?category=b replaces instead of toggling.
   useEffect(() => {
     if (initialQuery) {
       useSearchStore.setState({ query: initialQuery });
     }
-    if (initialCategory && !selectedCategories.includes(initialCategory)) {
-      toggleCategory(initialCategory);
-    }
-  }, [initialQuery, initialCategory]);
+    setCategories(initialCategory ? [initialCategory] : []);
+  }, [initialQuery, initialCategory, setCategories]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -382,7 +382,7 @@ function SearchPageContent() {
   const endIndex = startIndex + itemsPerPage;
   const paginatedCourses = filteredCourses.slice(startIndex, endIndex);
 
-  // Terms fed to the "Did you mean…" spelling suggestion.
+  // Terms fed to the "Did you meanâ€¦" spelling suggestion.
   const suggestionDictionary = useMemo(() => {
     const terms = new Set<string>();
     MOCK_COURSES.forEach((course) => {

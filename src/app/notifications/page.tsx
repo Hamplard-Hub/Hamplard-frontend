@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { notificationsApi } from '@/lib/api/services';
 import { timeAgo } from '@/lib/utils';
+import { notificationHref } from '@/components/notifications/NotificationDropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { Notification } from '@/types';
 
@@ -78,31 +80,60 @@ export default function NotificationsPage() {
         />
       ) : (
         <div className="card divide-y divide-ink-50">
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              onClick={() => !n.read && handleMarkRead(n.id)}
-              className={`p-4 flex items-start gap-3 transition-colors ${
-                n.read ? 'opacity-60' : 'cursor-pointer hover:bg-ink-50'
-              }`}
-            >
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-2 ${
-                n.read ? 'bg-ink-200' : 'bg-saffron-500'
-              }`} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2 mb-0.5">
-                  <p className="text-sm font-medium text-ink-900">{n.title}</p>
-                  <span className={`badge text-[10px] flex-shrink-0 ${
-                    TYPE_COLORS[n.type] ?? 'bg-ink-100 text-ink-600'
-                  }`}>
-                    {n.type === 'COURSE_ANNOUNCEMENT' ? 'announcement' : n.type.replace(/_/g, ' ').toLowerCase()}
+          {notifications.map((n) => {
+            const href = notificationHref(n);
+            const hasTarget = href !== '/notifications';
+            const rowClass = `w-full text-left p-4 flex items-start gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-hamplard-primary ${
+              n.read ? 'opacity-60' : ''
+            } ${hasTarget || !n.read ? 'hover:bg-ink-50' : 'cursor-default'}`;
+            const markRead = () => {
+              if (!n.read) void handleMarkRead(n.id);
+            };
+
+            // Spans only: block elements are not valid inside a <button>.
+            const content = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`w-2 h-2 rounded-full flex-shrink-0 mt-2 ${
+                    n.read ? 'bg-ink-200' : 'bg-saffron-500'
+                  }`}
+                />
+                <span className="block min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2 mb-0.5">
+                    <span className="text-sm font-medium text-ink-900">
+                      {!n.read && <span className="sr-only">Unread: </span>}
+                      {n.title}
+                    </span>
+                    <span className={`badge text-[10px] flex-shrink-0 ${
+                      TYPE_COLORS[n.type] ?? 'bg-ink-100 text-ink-600'
+                    }`}>
+                      {n.type === 'COURSE_ANNOUNCEMENT' ? 'announcement' : n.type.replace(/_/g, ' ').toLowerCase()}
+                    </span>
                   </span>
-                </div>
-                <p className="text-xs text-ink-500 leading-relaxed">{n.message}</p>
-                <p className="text-[10px] text-ink-400 mt-1">{timeAgo(n.createdAt)}</p>
-              </div>
-            </div>
-          ))}
+                  <span className="block text-xs text-ink-500 leading-relaxed">{n.message}</span>
+                  <span className="block text-[10px] text-ink-400 mt-1">{timeAgo(n.createdAt)}</span>
+                </span>
+              </>
+            );
+
+            return hasTarget ? (
+              <Link key={n.id} href={href} onClick={markRead} className={rowClass}>
+                {content}
+              </Link>
+            ) : (
+              // aria-disabled rather than disabled, so focus is kept after marking as read.
+              <button
+                key={n.id}
+                type="button"
+                onClick={markRead}
+                aria-disabled={n.read}
+                className={rowClass}
+              >
+                {content}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
