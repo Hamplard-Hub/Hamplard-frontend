@@ -215,6 +215,19 @@ export interface Course {
   badge?: "bestseller" | "new" | "hot";
 }
 
+export interface InstructorStats {
+  totalCourses: number;
+  totalStudents: number;
+  totalRevenue: number;
+  courses: Course[];
+}
+
+export interface RevenuePoint {
+  month: string;
+  revenue: number;
+  date: string;
+}
+
 export interface LessonProgress {
   id: string;
   enrollmentId: string;
