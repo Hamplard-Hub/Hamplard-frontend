@@ -59,6 +59,11 @@ export default function WishlistPage() {
           return next;
         });
       })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error('Failed to load wishlist courses:', error);
+        toast.error({ title: 'Unable to load saved courses', description: 'Please try again later.' });
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };

@@ -41,10 +41,14 @@ export default function CourseCompletionModal({
         origin: { y: 0.6 },
         ticks: 200,
         colors: ['#f59e0b', '#10b981', '#0f172a'],
+      }).catch(() => {
+        // Ignore unsupported canvas rendering in the optional celebration.
       });
     };
 
-    void triggerConfetti();
+    triggerConfetti().catch(() => {
+      // Celebration is non-critical; the completion modal remains usable.
+    });
 
     return () => {
       cancelled = true;

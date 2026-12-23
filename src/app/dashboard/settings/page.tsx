@@ -66,7 +66,7 @@ export default function SettingsPage() {
     if (savedCourseUpdates !== null) setCourseUpdates(savedCourseUpdates === 'true');
     if (savedSecurityAlerts !== null) setSecurityAlerts(savedSecurityAlerts === 'true');
 
-    loadTwoFactorStatus();
+    loadTwoFactorStatus().catch((error) => { console.error("Failed to load two-factor status", error); setTwoFactorEnabled(false); setLoadingTwoFactor(false); });
     setLoaded(true);
   }, []);
 

@@ -58,7 +58,7 @@ export function FreeCoursesClient() {
       }
     }
 
-    loadCourses();
+    loadCourses().catch((error) => { console.error("Failed to load free courses", error); if (!cancelled) { setHasError(true); setLoading(false); } });
 
     return () => {
       cancelled = true;

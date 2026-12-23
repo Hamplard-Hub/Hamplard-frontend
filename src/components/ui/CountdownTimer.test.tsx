@@ -54,53 +54,53 @@ describe('CountdownTimer', () => {
   });
 
   describe('Countdown Logic', () => {
-    it('decrements seconds every second', () => {
+    it('decrements seconds every second', async () => {
       const futureDate = new Date(Date.now() + 5000);
       const { rerender } = render(<CountdownTimer expiresAt={futureDate} />);
 
       // Fast forward 1 second
-      act(() => vi.advanceTimersByTime(1000));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
       rerender(<CountdownTimer expiresAt={futureDate} />);
 
       // Timer should have updated (we can verify it didn't error)
       expect(screen.getByRole('timer')).toBeInTheDocument();
     });
 
-    it('calls onExpire callback when timer reaches zero', () => {
+    it('calls onExpire callback when timer reaches zero', async () => {
       const onExpire = vi.fn();
       const clearIntervalSpy = vi.spyOn(global, 'clearInterval');
       const futureDate = new Date(Date.now() + 1000);
       render(<CountdownTimer expiresAt={futureDate} onExpire={onExpire} />);
 
       // Fast forward past expiration
-      act(() => vi.advanceTimersByTime(1100));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
 
       expect(onExpire).toHaveBeenCalledTimes(1);
       expect(clearIntervalSpy).toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(5000));
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
       expect(onExpire).toHaveBeenCalledTimes(1);
       clearIntervalSpy.mockRestore();
     });
 
-    it('shows "Offer ended" text when expired', () => {
+    it('shows "Offer ended" text when expired', async () => {
       const futureDate = new Date(Date.now() + 500);
       render(<CountdownTimer expiresAt={futureDate} />);
 
       // Fast forward past expiration
-      act(() => vi.advanceTimersByTime(499));
+      await act(async () => { await vi.advanceTimersByTimeAsync(499); });
       expect(screen.queryByText('Offer ended')).not.toBeInTheDocument();
 
-      act(() => vi.advanceTimersByTime(1));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
 
       expect(screen.getByText('Offer ended')).toBeInTheDocument();
     });
 
-    it('hides label when timer expires', () => {
+    it('hides label when timer expires', async () => {
       const futureDate = new Date(Date.now() + 500);
       render(<CountdownTimer expiresAt={futureDate} label="Sale ends in" />);
 
       // Fast forward past expiration
-      act(() => vi.advanceTimersByTime(500));
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
 
       expect(screen.queryByText('Sale ends in')).not.toBeInTheDocument();
       expect(screen.getByText('Offer ended')).toBeInTheDocument();

@@ -37,11 +37,20 @@ export default function PromoCodesPage() {
   };
 
   useEffect(() => {
-    loadPromoCodes();
+    loadPromoCodes().catch((err) => {
+      const message = err instanceof Error ? err.message : 'Failed to load promo codes.';
+      setError(message);
+      setLoading(false);
+      console.error('Failed to load promo codes:', err);
+    });
   }, []);
 
   const handleCopyCode = (code: string, id: string) => {
-    copyToClipboard(code);
+    copyToClipboard(code).catch((err) => {
+      const message = err instanceof Error ? err.message : 'Unable to copy promo code.';
+      setError(message);
+      console.error('Failed to copy promo code:', err);
+    });
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -55,6 +64,8 @@ export default function PromoCodesPage() {
         ),
       );
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to update promo code.';
+      setError(message);
       console.error('Failed to toggle promo code:', err);
     }
   };
@@ -66,7 +77,11 @@ export default function PromoCodesPage() {
 
   const handleFormSuccess = () => {
     setShowForm(false);
-    loadPromoCodes();
+    loadPromoCodes().catch((err) => {
+      const message = err instanceof Error ? err.message : 'Failed to refresh promo codes.';
+      setError(message);
+      console.error('Failed to refresh promo codes:', err);
+    });
   };
 
   const activePromoCodes = promoCodes.filter((p) => p.isActive);

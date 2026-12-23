@@ -51,8 +51,8 @@ export const useUpdateUser = () => {
   return useMutation({
     mutationFn: (payload: { name?: string; email?: string; bio?: string }) =>
       usersApi.updateMe(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
     },
   });
 };
@@ -70,9 +70,11 @@ export const useCreateEnrollment = () => {
       txHash: string;
       amountPaid: number;
     }) => enrollmentsApi.create(payload),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
-      queryClient.invalidateQueries({ queryKey: ['courses', data.courseId] });
+    onSuccess: async (data) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['enrollments'] }),
+        queryClient.invalidateQueries({ queryKey: ['courses', data.courseId] }),
+      ]);
     },
   });
 };

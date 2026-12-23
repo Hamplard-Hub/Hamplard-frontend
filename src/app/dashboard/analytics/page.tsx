@@ -121,7 +121,7 @@ export default function AnalyticsPage() {
       }
     };
 
-    loadAnalytics();
+    loadAnalytics().catch((error) => { console.error("Failed to load analytics", error); setCourseBreakdown([]); setMinutesData([]); setLoading(false); });
   }, []);
 
   const summary = useMemo(() => {

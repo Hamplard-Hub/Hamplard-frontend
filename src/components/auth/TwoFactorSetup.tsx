@@ -110,13 +110,16 @@ export function TwoFactorSetup() {
   };
 
   const copyBackupCodes = () => {
-    navigator.clipboard.writeText(backupCodes.join('\n'));
-    setCopied(true);
-    toast.success({
-      title: 'Copied',
-      description: 'Backup codes copied to clipboard.',
+    navigator.clipboard.writeText(backupCodes.join('\n')).then(() => {
+      setCopied(true);
+      toast.success({
+        title: 'Copied',
+        description: 'Backup codes copied to clipboard.',
+      });
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {
+      toast.error({ title: 'Copy failed', description: 'Could not copy backup codes to clipboard.' });
     });
-    setTimeout(() => setCopied(false), 2000);
   };
 
   if (step === 'inactive') {

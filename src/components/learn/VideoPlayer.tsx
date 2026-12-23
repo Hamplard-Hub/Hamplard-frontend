@@ -123,8 +123,12 @@ export const VideoPlayer = forwardRef<
       const isNetworkError = !error || !(error as { response?: unknown }).response;
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
       if (isNetworkError || offline) {
-        const { queueProgressUpdate } = await import('@/lib/offline');
-        queueProgressUpdate({ lessonId, enrollmentId, watchedSecs: watched });
+        try {
+          const { queueProgressUpdate } = await import('@/lib/offline');
+          queueProgressUpdate({ lessonId, enrollmentId, watchedSecs: watched });
+        } catch {
+          // Keep playback usable if local offline queuing is unavailable.
+        }
       }
       // silently swallow — progress save should never crash the player
     }
@@ -188,7 +192,9 @@ export const VideoPlayer = forwardRef<
         case 'f':
         case 'F':
           e.preventDefault();
-          toggleFullscreen();
+          toggleFullscreen().catch(() => {
+            // Fullscreen may be denied by browser policy.
+          });
           break;
         case 'm':
         case 'M':
@@ -281,20 +287,26 @@ export const VideoPlayer = forwardRef<
     }
     if (pendingPlayRef.current) {
       pendingPlayRef.current = false;
-      vid.play().catch(() => {});
+      vid.play().catch(() => {
+        // Autoplay can be blocked by browser policy; playback remains paused.
+      });
     }
   }, []);
 
   const handlePlay  = () => setPlaying(true);
   const handlePause = () => {
     setPlaying(false);
-    saveProgress(); // save on every pause
+    saveProgress().catch(() => {
+      // Prevent unexpected callback errors from disrupting playback.
+    }); // save on every pause
   };
   const handleWaiting = () => setBuffering(true);
   const handlePlaying = () => setBuffering(false);
   const handleEnded   = () => {
     setPlaying(false);
-    saveProgress();
+    saveProgress().catch(() => {
+      // Prevent unexpected callback errors from disrupting playback.
+    });
     onEnded?.();
   };
 
@@ -302,7 +314,11 @@ export const VideoPlayer = forwardRef<
   const togglePlayPause = () => {
     const vid = videoRef.current;
     if (!vid) return;
-    if (vid.paused) { vid.play(); } else { vid.pause(); }
+    if (vid.paused) {
+      vid.play().catch(() => {
+        // Playback may be blocked by browser policy; the player stays paused.
+      });
+    } else { vid.pause(); }
   };
 
   const handleSeek = (secs: number) => {

@@ -36,7 +36,7 @@ export function ShowcaseGallery({
   initialProjects = [],
   className,
 }: ShowcaseGalleryProps) {
-  const toast = useToast();
+  const { error: toastError } = useToast();
   const [projects, setProjects] = useState<ShowcaseProject[]>(initialProjects);
   const [loading, setLoading] = useState(initialProjects.length === 0);
   const [selectedProject, setSelectedProject] = useState<ShowcaseProject | null>(null);
@@ -55,17 +55,19 @@ export function ShowcaseGallery({
           setProjects(data);
         }
       } catch {
-        // Fallback or empty
+        if (isMounted) toastError({ title: 'Projects unavailable', description: 'Could not load the showcase gallery.' });
       } finally {
         if (isMounted) setLoading(false);
       }
     }
 
-    load();
+    load().catch(() => {
+      // load reports failures and always clears its loading state.
+    });
     return () => {
       isMounted = false;
     };
-  }, [courseId]);
+  }, [courseId, toastError]);
 
   // Handle like from card directly
   const handleLike = async (e: React.MouseEvent, project: ShowcaseProject) => {
@@ -80,7 +82,7 @@ export function ShowcaseGallery({
         ),
       );
     } catch {
-      toast.error({ title: 'Error', description: 'Could not update like.' });
+      toastError({ title: 'Error', description: 'Could not update like.' });
     }
   };
 

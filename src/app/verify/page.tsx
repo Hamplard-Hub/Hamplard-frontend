@@ -64,7 +64,11 @@ function VerifyCertificateContent() {
   // Auto-verify if ID provided in query params on mount
   useEffect(() => {
     if (initialId) {
-      handleVerify(initialId);
+      handleVerify(initialId).catch((error) => {
+        console.error('Unexpected certificate verification error:', error);
+        setIsValid(false);
+        setStatusMessage('Unable to verify this certificate. Please try again.');
+      });
     }
   }, [initialId, handleVerify]);
 
@@ -72,14 +76,23 @@ function VerifyCertificateContent() {
     e.preventDefault();
     if (!inputVal.trim()) return;
     router.replace(`/verify?id=${encodeURIComponent(inputVal.trim())}`, { scroll: false });
-    handleVerify(inputVal.trim());
+    handleVerify(inputVal.trim()).catch((error) => {
+      console.error('Unexpected certificate verification error:', error);
+      setIsValid(false);
+      setStatusMessage('Unable to verify this certificate. Please try again.');
+    });
   };
 
   const copyVerificationLink = () => {
     if (typeof window !== 'undefined' && certificate) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }).catch((error) => {
+        console.error('Failed to copy verification link:', error);
+        setStatusMessage('Unable to copy the verification link.');
+      });
+      return;
     }
   };
 

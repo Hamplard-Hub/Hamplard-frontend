@@ -39,7 +39,7 @@ export default function InstructorCoursesPage() {
   };
 
   useEffect(() => {
-    loadCourses();
+    loadCourses().catch((error) => { console.error("Failed to load courses", error); setLoading(false); toast.error({ title: "Unable to load courses", description: "Please refresh the page and try again." }); });
   }, []);
 
   const allSelected = courses.length > 0 && selectedIds.length === courses.length;

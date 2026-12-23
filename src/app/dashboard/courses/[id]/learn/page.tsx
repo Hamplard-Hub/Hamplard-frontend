@@ -431,7 +431,11 @@ export default function LearnPage() {
     if (currentPercent >= 95 && !hasAutoCompletedRef.current) {
       hasAutoCompletedRef.current = true;
       if (activeLesson && !isLessonCompleted(activeLesson.id)) {
-        handleMarkComplete();
+        handleMarkComplete().catch((error) => {
+          console.error('Failed to mark lesson complete', error);
+          setMarkError('Could not save lesson completion. Please try again.');
+          toast.error({ title: 'Could not save lesson completion', description: 'Please try again.' });
+        });
         toast.success({
           title: 'Lesson Completed',
           description: 'You finished reading this lesson!',

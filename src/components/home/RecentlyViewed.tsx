@@ -23,7 +23,9 @@ export function RecentlyViewed() {
   const [confirmingClear, setConfirmingClear] = useState(false);
 
   useEffect(() => {
-    rehydrate();
+    rehydrate().catch(() => {
+      // Rehydration is best-effort; the auth store retains its current state.
+    });
   }, [rehydrate]);
 
   useEffect(() => {
@@ -40,7 +42,9 @@ export function RecentlyViewed() {
           setCourses(results.filter((course): course is Course => course !== null));
         }
       },
-    );
+    ).catch(() => {
+      if (!cancelled) setCourses([]);
+    });
     return () => {
       cancelled = true;
     };
