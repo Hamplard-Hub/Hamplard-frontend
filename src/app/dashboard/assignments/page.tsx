@@ -4,21 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ClipboardList, CheckCircle, Clock, Star, AlertCircle } from 'lucide-react';
 import { assignmentsApi } from '@/lib/api/services';
+import type {
+  StudentAssignment,
+  StudentAssignmentStatus,
+} from '@/types';
 
-type AssignmentStatus = 'todo' | 'submitted' | 'reviewed';
-
-interface Assignment {
-  id: string;
-  title: string;
-  course: string;
-  courseId: string;
-  lessonId: string;
-  dueDate?: string;
-  status: AssignmentStatus;
-  grade?: number;
-}
-
-const TABS: Array<{ key: AssignmentStatus; label: string; icon: typeof ClipboardList }> = [
+const TABS: Array<{ key: StudentAssignmentStatus; label: string; icon: typeof ClipboardList }> = [
   { key: 'todo', label: 'To do', icon: Clock },
   { key: 'submitted', label: 'Submitted', icon: ClipboardList },
   { key: 'reviewed', label: 'Reviewed', icon: CheckCircle },
@@ -33,8 +24,8 @@ function formatDate(iso: string) {
 }
 
 export default function AssignmentsPage() {
-  const [activeTab, setActiveTab] = useState<AssignmentStatus>('todo');
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [activeTab, setActiveTab] = useState<StudentAssignmentStatus>('todo');
+  const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

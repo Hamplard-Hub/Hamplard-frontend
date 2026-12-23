@@ -11,6 +11,21 @@ import { twoFactorCodeSchema } from '@/lib/validations/two-factor';
 
 type SetupStep = 'inactive' | 'qr-code' | 'verify' | 'backup-codes' | 'error';
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const data = (error as { response?: { data?: unknown } }).response?.data;
+    if (typeof data === 'object' && data !== null) {
+      const message = (data as { message?: unknown; error?: unknown }).message;
+      const errorValue = (data as { error?: unknown }).error;
+      if (typeof message === 'string' && message) return message;
+      if (typeof errorValue === 'string' && errorValue) return errorValue;
+    }
+  }
+  const issues = (error as { errors?: Array<{ message?: string }> } | null)?.errors;
+  if (issues?.[0]?.message) return issues[0].message;
+  return fallback;
+}
+
 export function TwoFactorSetup() {
   const toast = useToastContext();
   const [step, setStep] = useState<SetupStep>('inactive');

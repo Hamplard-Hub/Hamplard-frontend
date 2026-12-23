@@ -5,6 +5,7 @@ import { formatDate, shortAddress } from '@/lib/utils';
 import { Award, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { SocialShare } from '@/components/ui/SocialShare';
+import type { CertificateVerification } from '@/types';
 
 const DEFAULT_OG_IMAGE = '/hamplard-og.svg';
 

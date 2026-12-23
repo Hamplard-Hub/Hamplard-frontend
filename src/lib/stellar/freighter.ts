@@ -28,7 +28,7 @@ export async function signNonce(nonce: string, networkPassphrase: string): Promi
   // Throwaway source account: the nonce transaction is only signed, never submitted.
   const dummy = new Account(address, '0');
 
-  const tx = new TransactionBuilder(dummy, { fee: BASE_FEE, networkPassphrase })
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase })
     .addOperation(Operation.manageData({ name: 'hamplard_nonce', value: Buffer.from(nonce) }))
     .setTimeout(30)
     .build();

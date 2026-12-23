@@ -4,11 +4,13 @@ import { getAuthToken } from "@/lib/hooks/use-auth-store";
 import type {
   Achievement,
   Announcement,
+  ApiMessage,
   ApiResponse,
   Bundle,
   Category,
   Certificate,
   CertificateVerifyResult,
+  CertificateVerification,
   Conversation,
   Course,
   CourseModule,
@@ -23,6 +25,7 @@ import type {
   LeaderboardPeriod,
   LeaderboardResponse,
   Lesson,
+  LessonStep,
   LessonType,
   LiveSession,
   LiveSessionRecording,
@@ -31,10 +34,12 @@ import type {
   Order,
   OrderDetail,
   PaginatedResponse,
+  PromoCode,
   Review,
   SavedPaymentMethod,
   ShowcaseProject,
   ShowcaseComment,
+  StudentAssignment,
   StudentDetail,
   StudentEnrollmentRow,
   SubmitShowcasePayload,
@@ -107,28 +112,28 @@ export const authApi = {
     return data.data;
   },
   requestPasswordReset: async (payload: { email: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/forgot-password",
       payload,
     );
     return data.data;
   },
   resetPassword: async (payload: { token: string; password: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/reset-password",
       payload,
     );
     return data.data;
   },
   verifyEmail: async (payload: { token: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/verify-email",
       payload,
     );
     return data.data;
   },
   resendVerificationEmail: async (payload: { email: string }) => {
-    const { data } = await apiClient.post<ApiResponse<any>>(
+    const { data } = await apiClient.post<ApiResponse<ApiMessage>>(
       "/auth/resend-verification",
       payload,
     );
@@ -560,7 +565,7 @@ export const lessonsApi = {
     resourceUrl?: string;
     position: number;
     isFree?: boolean;
-    steps?: any[];
+    steps?: LessonStep[];
   }) => {
     const { data } = await apiClient.post("/lessons", payload);
     return data.data;
@@ -609,7 +614,7 @@ export const assignmentsApi = {
     return data.data;
   },
 
-  listForCurrentStudent: async (): Promise<any[]> => {
+  listForCurrentStudent: async (): Promise<StudentAssignment[]> => {
     const { data } = await apiClient.get('/assignments/student/my');
     return data.data;
   },
@@ -1150,8 +1155,8 @@ export const promoCodesApi = {
   getMy: async (params?: {
     page?: number;
     limit?: number;
-  }): Promise<PaginatedResponse<any>> => {
-    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<any>>>(
+  }): Promise<PaginatedResponse<PromoCode>> => {
+    const { data } = await apiClient.get<ApiResponse<PaginatedResponse<PromoCode>>>(
       "/promo-codes/my",
       { params },
     );

@@ -5,7 +5,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag, ArrowRight, Loader2, AlertCircle, Heart } from 'lucide-react';
-import { useCartStore } from '@/lib/hooks/use-cart-store';
+import { useCartStore, type CartItem } from '@/lib/hooks/use-cart-store';
 import { promoCodesApi } from '@/lib/api/services';
 import { Button } from '@/components/ui/Button';
 import { applyDiscount, formatMoney, percentOf, priceInCents } from '@/lib/utils/money';
@@ -25,7 +25,7 @@ function CartPageContent() {
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
-  const [savedForLater, setSavedForLater] = useState<any[]>([]);
+  const [savedForLater, setSavedForLater] = useState<CartItem[]>([]);
 
   const subtotal = getTotalPrice();
   const itemCount = items.length;
@@ -76,12 +76,12 @@ function CartPageContent() {
     setPromoError(null);
   };
 
-  const handleSaveForLater = (item: any) => {
+  const handleSaveForLater = (item: CartItem) => {
     setSavedForLater((prev) => [...prev, item]);
     removeItem(item.courseId);
   };
 
-  const handleMoveToCart = (item: any) => {
+  const handleMoveToCart = (item: CartItem) => {
     addItem(item.course);
     setSavedForLater((prev) => prev.filter((i) => i.courseId !== item.courseId));
   };

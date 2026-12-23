@@ -111,6 +111,7 @@ export interface User {
   name: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  payoutMethod?: string | null;
   role: UserRole;
   isVerified: boolean;
   createdAt: string;
@@ -213,6 +214,9 @@ export interface Course {
   platformFeePercent: number;
   status: CourseStatus;
   totalLessons: number;
+  totalHours?: number;
+  totalLectures?: number;
+  hasCertificate?: boolean;
   totalDuration: number;
   totalEnrollments: number;
   totalRevenue: number;
@@ -317,6 +321,12 @@ export interface CertificateVerifyResult {
   reason?: string;
 }
 
+export interface CertificateVerification {
+  certificate?: Certificate;
+  valid: boolean;
+  reason?: string;
+}
+
 export interface Notification {
   id: string;
   type: string;
@@ -387,6 +397,11 @@ export interface CreateOrderPayload {
   /** Mobile money payments. */
   mobileMoneyTransactionId?: string;
   promoCode?: string;
+}
+
+export interface ApiMessage {
+  message?: string;
+  error?: string;
 }
 
 export interface ApiResponse<T> {
@@ -629,6 +644,40 @@ export interface StudentDetail {
     progressPercent: number;
     lessonProgress: LessonProgressDetail[];
   }>;
+}
+
+export interface InstructorStats {
+  totalCourses: number;
+  totalStudents: number;
+  totalRevenue: number;
+  courses: Course[];
+}
+
+// ── Assignments ───────────────────────────────────────────────────────
+export type StudentAssignmentStatus = 'todo' | 'submitted' | 'reviewed';
+
+export interface StudentAssignment {
+  id: string;
+  title: string;
+  course: string;
+  courseId: string;
+  lessonId: string;
+  dueDate?: string;
+  status: StudentAssignmentStatus;
+  grade?: number;
+}
+
+// ── Promo Codes ───────────────────────────────────────────────────────
+export interface PromoCode {
+  id: string;
+  code: string;
+  discountType: 'PERCENTAGE' | 'FIXED';
+  discountValue: number;
+  expiryDate: string;
+  maxUses: number;
+  currentUses: number;
+  isActive: boolean;
+  createdAt: string;
 }
 
 // ── Achievements & Badges ─────────────────────────────────────────

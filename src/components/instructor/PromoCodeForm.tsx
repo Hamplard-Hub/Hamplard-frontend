@@ -6,22 +6,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { promoCodeSchema, type PromoCodeFormValues } from '@/lib/validations/promo-code';
 import { promoCodesApi } from '@/lib/api/services';
+import type { PromoCode } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { cn } from '@/lib/utils';
 
-/** A promo code as returned by `promoCodesApi.getMy`. */
-export interface PromoCode {
-  id: string;
-  code: string;
-  discountType: PromoCodeFormValues['discountType'];
-  discountValue: number;
-  expiryDate: string;
-  maxUses: number;
-  currentUses: number;
-  isActive: boolean;
-  createdAt: string;
-}
+export type { PromoCode };
 
 /** "20%" for percentage codes, "$5" for fixed-amount codes. */
 export const formatPromoDiscount = ({
