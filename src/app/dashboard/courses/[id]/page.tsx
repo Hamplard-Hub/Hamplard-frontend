@@ -8,7 +8,13 @@ import {
   ArrowLeft, Clock, Users, BookOpen, Award,
   Loader2, CheckCircle2, Lock,
 } from 'lucide-react';
-import { coursesApi, enrollmentsApi } from '@/lib/api/services';
+import {
+  coursesApi,
+  enrollmentsApi,
+  getPendingEnrollment,
+  savePendingEnrollment,
+  clearPendingEnrollment,
+} from '@/lib/api/services';
 import { enrollInCourse } from '@/lib/stellar/contract';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import {
@@ -24,12 +30,13 @@ export default function CourseDetailPage() {
   const router = useRouter();
   const { address, isConnected } = useAuthStore();
 
-  const [course,     setCourse]     = useState<Course | null>(null);
-  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
-  const [loading,    setLoading]    = useState(true);
-  const [enrolling,  setEnrolling]  = useState(false);
-  const [txStep,     setTxStep]     = useState('');
-  const [error,      setError]      = useState<string | null>(null);
+  const [course,          setCourse]          = useState<Course | null>(null);
+  const [enrollment,      setEnrollment]      = useState<Enrollment | null>(null);
+  const [loading,         setLoading]         = useState(true);
+  const [enrolling,       setEnrolling]       = useState(false);
+  const [txStep,          setTxStep]          = useState('');
+  const [error,           setError]           = useState<string | null>(null);
+  const [pendingTxHash,   setPendingTxHash]   = useState<string | null>(null);
 
   useEffect(() => {
     coursesApi.get(id).then(setCourse).catch(console.error).finally(() => setLoading(false));
@@ -38,27 +45,56 @@ export default function CourseDetailPage() {
     }
   }, [id, isConnected]);
 
+  // On mount, check for a payment that was signed but whose registration failed.
+  useEffect(() => {
+    const pending = getPendingEnrollment();
+    if (pending && pending.courseId === id) {
+      setPendingTxHash(pending.txHash);
+    }
+  }, [id]);
+
   const isEnrolled = !!enrollment;
   const totalLessons = course?.modules?.flatMap((m) => m.lessons).length ?? 0;
+
+  /** Calls the registration API with an already-confirmed txHash. */
+  const registerEnrollment = async (txHash: string) => {
+    setError(null);
+    setEnrolling(true);
+    setTxStep('Registering enrollment…');
+    try {
+      await enrollmentsApi.create({ courseId: id, txHash });
+      clearPendingEnrollment();
+      setPendingTxHash(null);
+      router.push(`/dashboard/courses/${id}/learn`);
+    } catch (err: any) {
+      setError(err?.message ?? 'Registration failed. Use the retry button to try again.');
+    } finally {
+      setEnrolling(false);
+      setTxStep('');
+    }
+  };
 
   const handleEnroll = async () => {
     if (!address || !course) return;
     setError(null);
     setEnrolling(true);
+    let txHash: string | null = null;
     try {
       setTxStep('Signing payment in Freighter…');
-      const txHash = await enrollInCourse({ callerAddress: address, courseId: id });
+      txHash = await enrollInCourse({ callerAddress: address, courseId: id });
 
-      setTxStep('Registering enrollment…');
-      await enrollmentsApi.create({
-        courseId: id,
-        txHash,
-        amountPaid: course.price,
-      });
+      // Persist before the API call so a failure here is recoverable without
+      // requiring a second on-chain payment.
+      savePendingEnrollment({ courseId: id, txHash });
+      setPendingTxHash(txHash);
 
-      router.push(`/dashboard/courses/${id}/learn`);
+      await registerEnrollment(txHash);
     } catch (err: any) {
-      setError(err?.message ?? 'Enrollment failed. Please try again.');
+      // registerEnrollment sets its own error after the payment is confirmed.
+      // Only set a generic error here when signing itself failed (no txHash yet).
+      if (!txHash) {
+        setError(err?.message ?? 'Enrollment failed. Please try again.');
+      }
     } finally {
       setEnrolling(false);
       setTxStep('');
@@ -181,6 +217,28 @@ export default function CourseDetailPage() {
               One-time payment · Lifetime access
             </p>
 
+            {pendingTxHash && !isEnrolled && (
+              <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <p className="text-xs font-medium text-amber-800 mb-1">
+                  Payment received — finishing enrollment…
+                </p>
+                <p className="text-xs text-amber-700 mb-2">
+                  Your payment went through but enrollment wasn&apos;t confirmed.
+                  Retry below — no second charge.
+                </p>
+                <button
+                  onClick={() => registerEnrollment(pendingTxHash)}
+                  disabled={enrolling}
+                  className="btn-primary w-full text-sm py-2"
+                >
+                  {enrolling
+                    ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />{txStep || 'Retrying…'}</>
+                    : 'Retry enrollment (no charge)'
+                  }
+                </button>
+              </div>
+            )}
+
             {error && (
               <div className="mb-3 p-3 rounded-xl bg-red-50 border border-red-100">
                 <p className="text-xs text-red-700">{error}</p>
@@ -192,7 +250,7 @@ export default function CourseDetailPage() {
                 <CheckCircle2 className="w-4 h-4" />
                 Continue learning
               </Link>
-            ) : isConnected ? (
+            ) : isConnected && !pendingTxHash ? (
               <button
                 onClick={handleEnroll}
                 disabled={enrolling}
@@ -203,12 +261,12 @@ export default function CourseDetailPage() {
                   : `Enroll for ${formatUsdc(course.price)}`
                 }
               </button>
-            ) : (
+            ) : !isConnected ? (
               <Link href={`/login?callbackUrl=/dashboard/courses/${id}`}
                 className="btn-primary w-full text-base py-3 text-center block">
                 Sign in to enroll
               </Link>
-            )}
+            ) : null}
 
             <p className="text-xs text-ink-400 text-center mt-3">
               Payment secured on Stellar. Certificate on completion.
