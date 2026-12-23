@@ -657,6 +657,8 @@ export interface LiveSessionRecording {
   recordedAt: string;
   durationMinutes: number;
   videoUrl: string;
+  /** WebVTT captions file, when the recording has one. */
+  captionsUrl?: string | null;
   thumbnailUrl?: string | null;
   viewsCount?: number;
 }

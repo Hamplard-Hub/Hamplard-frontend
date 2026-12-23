@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 interface UseMobileDrawerFocusTrapOptions {
   isOpen: boolean;
   containerRef: RefObject<HTMLElement>;
-  triggerRef: RefObject<HTMLElement>;
+  /** Element to refocus on close. Defaults to whatever had focus when the container opened. */
+  triggerRef?: RefObject<HTMLElement>;
   onClose: () => void;
 }
 
@@ -14,7 +15,7 @@ const FOCUSABLE_SELECTOR =
 
 /**
  * Traps keyboard focus within a container while it is open, closes on Escape,
- * and returns focus to the trigger element when closed.
+ * and returns focus to the trigger (or the previously focused element) when closed.
  */
 export function useMobileDrawerFocusTrap({
   isOpen,
@@ -22,11 +23,19 @@ export function useMobileDrawerFocusTrap({
   triggerRef,
   onClose,
 }: UseMobileDrawerFocusTrapOptions) {
+  // Keep the latest onClose without re-running the trap (and moving focus) each render.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const container = containerRef.current;
     if (!container) return;
+
+    const restoreTarget = triggerRef?.current ?? document.activeElement;
 
     const getFocusable = (): HTMLElement[] =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
@@ -39,7 +48,7 @@ export function useMobileDrawerFocusTrap({
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -61,13 +70,11 @@ export function useMobileDrawerFocusTrap({
     }
 
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, containerRef, onClose]);
-
-  // Return focus to the trigger element when the drawer closes.
-  useEffect(() => {
-    if (!isOpen) {
-      triggerRef.current?.focus();
-    }
-  }, [isOpen, triggerRef]);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (restoreTarget instanceof HTMLElement && restoreTarget.isConnected) {
+        restoreTarget.focus();
+      }
+    };
+  }, [isOpen, containerRef, triggerRef]);
 }

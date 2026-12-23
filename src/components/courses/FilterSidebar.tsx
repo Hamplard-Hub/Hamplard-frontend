@@ -1,6 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import { X } from 'lucide-react';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 
@@ -47,6 +49,9 @@ export function FilterSidebar({
   activeRating = '', activeDuration = '',
   onCategory, onLevel, onPrice, onRating, onDuration, onClearAll,
 }: Props) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useMobileDrawerFocusTrap({ isOpen: open, containerRef: drawerRef, onClose });
+
   const activeCount = [
     activeCategory,
     activeLevel,
@@ -241,9 +246,17 @@ export function FilterSidebar({
           <div
             className="absolute inset-0 bg-black/40"
             onClick={onClose}
+            aria-hidden="true"
           />
           {/* Drawer */}
-          <div className="relative w-72 bg-white h-full shadow-xl overflow-y-auto p-5 animate-slide-up">
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter courses"
+            tabIndex={-1}
+            className="relative w-72 bg-white h-full shadow-xl overflow-y-auto p-5 animate-slide-up outline-none"
+          >
             {content}
           </div>
         </div>

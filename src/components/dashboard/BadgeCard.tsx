@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Award,
   Flame,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { Achievement } from '@/types';
 import { SocialShare } from '@/components/ui/SocialShare';
+import { useMobileDrawerFocusTrap } from '@/lib/hooks/use-focus-trap';
 
 interface BadgeCardProps {
   badge: Achievement;
@@ -45,6 +46,8 @@ const RARITY_COLORS: Record<string, { bg: string; text: string; border: string }
 
 export function BadgeCard({ badge, onSelect, className = '' }: BadgeCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const IconComponent = ICON_MAP[badge.icon] || Award;
   const rarity = badge.rarity || 'common';
   const rarityStyle = RARITY_COLORS[rarity] || RARITY_COLORS.common;
@@ -54,12 +57,14 @@ export function BadgeCard({ badge, onSelect, className = '' }: BadgeCardProps) {
     setModalOpen(true);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleClick();
-    }
-  };
+  const closeModal = () => setModalOpen(false);
+
+  useMobileDrawerFocusTrap({
+    isOpen: modalOpen,
+    containerRef: dialogRef,
+    triggerRef,
+    onClose: closeModal,
+  });
 
   const formattedDate = badge.earnedAt
     ? new Date(badge.earnedAt).toLocaleDateString(undefined, {
@@ -71,20 +76,22 @@ export function BadgeCard({ badge, onSelect, className = '' }: BadgeCardProps) {
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        ref={triggerRef}
+        type="button"
         onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        aria-label={`${badge.title} badge - ${badge.earned ? 'Earned' : 'Locked'}`}
-        className={`group relative card p-5 flex flex-col items-center text-center cursor-pointer transition-all duration-200 hover:shadow-lifted focus:outline-none focus:ring-2 focus:ring-hamplard-primary ${
+        aria-haspopup="dialog"
+        aria-label={`${badge.title} badge - ${
+          badge.earned ? 'Earned' : `Locked, ${badge.progress ?? 0}% complete`
+        }`}
+        className={`group relative card w-full p-5 flex flex-col items-center text-center cursor-pointer transition-all duration-200 hover:shadow-lifted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary ${
           badge.earned
             ? 'bg-white border-ink-100 hover:border-saffron-300'
             : 'bg-ink-50/60 border-dashed border-ink-200 opacity-75 hover:opacity-90'
         } ${className}`}
       >
         {/* Rarity Pill */}
-        <div className="w-full flex items-center justify-between mb-2">
+        <span className="w-full flex items-center justify-between mb-2">
           <span
             className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${rarityStyle.bg} ${rarityStyle.text} ${rarityStyle.border}`}
           >
@@ -101,10 +108,10 @@ export function BadgeCard({ badge, onSelect, className = '' }: BadgeCardProps) {
               Locked
             </span>
           )}
-        </div>
+        </span>
 
         {/* Badge Icon Emblem */}
-        <div
+        <span
           className={`relative w-16 h-16 rounded-2xl flex items-center justify-center my-3 transition-transform duration-200 group-hover:scale-105 ${
             badge.earned
               ? 'bg-gradient-to-tr from-saffron-500 via-amber-400 to-saffron-300 text-white shadow-md shadow-saffron-500/20'
@@ -113,60 +120,64 @@ export function BadgeCard({ badge, onSelect, className = '' }: BadgeCardProps) {
         >
           <IconComponent className="w-8 h-8" />
           {!badge.earned && (
-            <div className="absolute -bottom-1 -right-1 p-1 rounded-full bg-white border border-ink-200 text-ink-500 shadow-xs">
+            <span className="absolute block -bottom-1 -right-1 p-1 rounded-full bg-white border border-ink-200 text-ink-500 shadow-xs">
               <Lock className="w-3 h-3" />
-            </div>
+            </span>
           )}
-        </div>
+        </span>
 
         {/* Title & Description */}
-        <h3 className="font-semibold text-sm text-ink-900 group-hover:text-hamplard-primary transition-colors">
+        <span className="block font-semibold text-sm text-ink-900 group-hover:text-hamplard-primary transition-colors">
           {badge.title}
-        </h3>
-        <p className="text-xs text-ink-500 mt-1 line-clamp-2 leading-relaxed">
+        </span>
+        <span className="text-xs text-ink-500 mt-1 line-clamp-2 leading-relaxed">
           {badge.description}
-        </p>
+        </span>
 
         {/* Footer State: Date or Progress Bar */}
-        <div className="w-full mt-4 pt-3 border-t border-ink-100 flex items-center justify-center text-xs">
+        <span className="w-full mt-4 pt-3 border-t border-ink-100 flex items-center justify-center text-xs">
           {badge.earned ? (
             <span className="text-[11px] text-ink-400 flex items-center gap-1">
               <Calendar className="w-3 h-3" />
               {formattedDate ? `Earned ${formattedDate}` : 'Earned'}
             </span>
           ) : (
-            <div className="w-full">
-              <div className="flex justify-between text-[11px] text-ink-500 mb-1">
+            <span className="block w-full">
+              <span className="flex justify-between text-[11px] text-ink-500 mb-1">
                 <span>Progress</span>
                 <span>{badge.progress ?? 0}%</span>
-              </div>
-              <div className="w-full h-1.5 bg-ink-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-hamplard-primary rounded-full transition-all duration-300"
+              </span>
+              <span className="block w-full h-1.5 bg-ink-200 rounded-full overflow-hidden">
+                <span
+                  className="block h-full bg-hamplard-primary rounded-full transition-all duration-300"
                   style={{ width: `${badge.progress ?? 0}%` }}
                 />
-              </div>
-            </div>
+              </span>
+            </span>
           )}
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* Badge Detail Modal Dialog */}
       {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-fadeIn"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`badge-modal-${badge.id}`}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fadeIn">
           <div
-            className="card bg-white max-w-md w-full p-6 relative overflow-hidden shadow-2xl animate-scaleIn"
-            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={closeModal}
+            aria-hidden="true"
+          />
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`badge-modal-${badge.id}`}
+            tabIndex={-1}
+            className="card bg-white max-w-md w-full p-6 relative overflow-hidden shadow-2xl animate-scaleIn outline-none"
           >
             {/* Close Button */}
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={closeModal}
               className="absolute top-4 right-4 p-1.5 rounded-full text-ink-400 hover:text-ink-700 hover:bg-ink-100 transition-colors"
               aria-label="Close badge modal"
             >
