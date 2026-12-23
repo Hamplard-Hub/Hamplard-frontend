@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { getApiErrorMessage } from '@/lib/api/errors';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 
 type DeleteAccountFormValues = {
@@ -87,9 +88,13 @@ export default function DeleteAccountModal({ open, onClose }: DeleteAccountModal
     try {
       await deleteAccount(password);
       setStep(3);
-    } catch (error: any) {
-      const message = error?.response?.data?.message ?? error?.response?.data?.error;
-      setFormError(typeof message === 'string' ? message : 'We could not delete your account. Check your password and try again.');
+    } catch (error: unknown) {
+      setFormError(
+        getApiErrorMessage(
+          error,
+          'We could not delete your account. Check your password and try again.',
+        ),
+      );
     }
   };
 
