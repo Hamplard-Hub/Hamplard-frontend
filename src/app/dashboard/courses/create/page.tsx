@@ -8,6 +8,7 @@ import { ArrowLeft, Loader2, AlertCircle, Upload } from 'lucide-react';
 import { registerCourseOnChain } from '@/lib/stellar/contract';
 import { coursesApi, uploadsApi } from '@/lib/api/services';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { useUnsavedChanges } from '@/lib/hooks/use-unsaved-changes';
 import { generateCourseId, usdcToStroops } from '@/lib/utils';
 import { TagInput } from '@/components/ui/TagInput';
 
@@ -49,6 +50,10 @@ export default function CreateCoursePage() {
   const [error,       setError]       = useState<string | null>(null);
 
   const courseId = generateCourseId(category || 'COURSE');
+  useUnsavedChanges(
+    Boolean(title || description || category || price || tags.length || thumbnail ||
+      thumbnailUrl || level !== 'Beginner' || language !== 'English'),
+  );
 
   const handleThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
