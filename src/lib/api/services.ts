@@ -110,6 +110,12 @@ export const authApi = {
     >("/auth/email/login", payload);
     return data.data;
   },
+  refreshToken: async (): Promise<{ accessToken: string; user?: User }> => {
+    const { data } = await apiClient.post<
+      ApiResponse<{ accessToken: string; user?: User }>
+    >("/auth/refresh");
+    return data.data;
+  },
   requestPasswordReset: async (payload: { email: string }) => {
     const { data } = await apiClient.post<ApiResponse<any>>(
       "/auth/forgot-password",
