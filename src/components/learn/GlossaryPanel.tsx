@@ -2,7 +2,7 @@
 import Image from 'next/image';
 
 import React, { useState, useMemo } from 'react';
-import { Search, BookOpen, Sparkles, Filter } from 'lucide-react';
+import { Search, BookOpen } from 'lucide-react';
 import type { GlossaryItem } from './GlossaryTerm';
 import { cn } from '@/lib/utils';
 
@@ -96,6 +96,7 @@ export function GlossaryPanel({ glossary, onSelectTerm, className }: GlossaryPan
           <button
             type="button"
             onClick={() => setSelectedLetter(null)}
+            aria-pressed={selectedLetter === null}
             className={cn(
               'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
               selectedLetter === null
@@ -124,6 +125,7 @@ export function GlossaryPanel({ glossary, onSelectTerm, className }: GlossaryPan
                       : 'cursor-not-allowed text-ink-300',
                 )}
                 aria-label={`Filter by letter ${letter}`}
+                aria-pressed={isSelected}
               >
                 {letter}
               </button>
@@ -170,17 +172,21 @@ export function GlossaryPanel({ glossary, onSelectTerm, className }: GlossaryPan
                 {terms.map((item) => (
                   <div
                     key={item.id}
-                    onClick={() => onSelectTerm?.(item)}
-                    className={cn(
-                      'card group relative flex flex-col justify-between overflow-hidden p-5 transition-all hover:border-saffron-300 hover:shadow-md',
-                      onSelectTerm && 'cursor-pointer',
-                    )}
+                    className="card group relative flex flex-col justify-between overflow-hidden p-5 transition-all hover:border-saffron-300 hover:shadow-md"
                   >
                     <div>
                       {/* Top metadata */}
                       <div className="flex items-start justify-between gap-2">
                         <h4 className="font-display text-base font-bold text-ink-900 group-hover:text-saffron-700 transition-colors">
-                          {item.term}
+                          {onSelectTerm ? (
+                            <button
+                              type="button"
+                              onClick={() => onSelectTerm(item)}
+                              className="text-left after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-saffron-500"
+                            >
+                              {item.term}
+                            </button>
+                          ) : item.term}
                         </h4>
                         {item.category && (
                           <span className="shrink-0 rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-medium text-ink-600">
@@ -222,11 +228,8 @@ export function GlossaryPanel({ glossary, onSelectTerm, className }: GlossaryPan
                           <button
                             key={rt}
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSearchQuery(rt);
-                            }}
-                            className="font-medium text-saffron-700 hover:underline"
+                            onClick={() => setSearchQuery(rt)}
+                            className="relative z-20 font-medium text-saffron-700 hover:underline"
                           >
                             {rt}
                           </button>

@@ -171,10 +171,11 @@ export const VideoPlayer = forwardRef<
   // ── Keyboard shortcuts ────────────────────────────────────────
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      // Only act when the wrapper (or something inside it) has focus,
-      // OR when no interactive element outside the player is focused.
-      const tag = (document.activeElement as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.defaultPrevented) return;
+
+      const focused = document.activeElement;
+      if (focused?.closest('input, textarea, select, [contenteditable], dialog[open], [role="dialog"]')) return;
+      if (e.key === ' ' && focused?.closest('button, [role="button"]')) return;
 
       const vid = videoRef.current;
       if (!vid) return;
@@ -466,7 +467,7 @@ export const VideoPlayer = forwardRef<
       <div
         data-controls
         className={`transition-opacity duration-300 ${
-          showControls || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showControls || !playing ? 'opacity-100' : 'opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto'
         }`}
       >
         <VideoControls
