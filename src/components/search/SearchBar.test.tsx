@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchBar } from "./SearchBar";
+import { SearchBar, SEARCH_DEBOUNCE_MS } from "./SearchBar";
 import type { Course } from "@/types";
 
 const mocks = vi.hoisted(() => ({
@@ -72,7 +72,7 @@ describe("SearchBar", () => {
     await user.type(screen.getByRole("combobox"), "baking");
 
     expect(
-      screen.getByText("Baking", { selector: "span" }),
+      await screen.findByText("Baking", { selector: "span" }),
     ).toBeInTheDocument();
     expect(screen.getByText(course.title)).toBeInTheDocument();
     expect(screen.getByText("Course")).toBeInTheDocument();
@@ -84,6 +84,7 @@ describe("SearchBar", () => {
     const input = screen.getByRole("combobox");
 
     await user.type(input, "baking");
+    await screen.findByText(course.title);
     await user.keyboard("{ArrowDown}{ArrowDown}");
 
     expect(
@@ -151,8 +152,37 @@ describe("SearchBar", () => {
     const input = screen.getByRole("combobox");
 
     await user.type(input, "baking");
-    await user.click(screen.getByRole("button", { name: /save this search/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /save this search/i }),
+    );
 
     expect(mocks.store.saveSearch).toHaveBeenCalledWith("baking");
+  });
+
+  it("debounces typing by 250ms before committing the search", () => {
+    vi.useFakeTimers();
+    try {
+      render(<SearchBar courses={[course]} />);
+      const input = screen.getByRole("combobox");
+
+      fireEvent.change(input, { target: { value: "b" } });
+      act(() => { vi.advanceTimersByTime(100); });
+      fireEvent.change(input, { target: { value: "ba" } });
+      act(() => { vi.advanceTimersByTime(100); });
+      fireEvent.change(input, { target: { value: "baking" } });
+      act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1); });
+
+      // No search committed yet, and no suggestions for intermediate queries.
+      expect(mocks.store.setQuery).not.toHaveBeenCalled();
+      expect(screen.queryByText(course.title)).not.toBeInTheDocument();
+
+      act(() => { vi.advanceTimersByTime(1); });
+
+      expect(mocks.store.setQuery).toHaveBeenCalledTimes(1);
+      expect(mocks.store.setQuery).toHaveBeenCalledWith("baking");
+      expect(screen.getByText(course.title)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

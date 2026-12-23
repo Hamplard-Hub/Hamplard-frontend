@@ -18,7 +18,9 @@ interface UseCoursesOptions {
 export const useCourses = (options?: UseCoursesOptions) => {
   return useQuery({
     queryKey: ['courses', options],
-    queryFn: () => coursesApi.list(options),
+    // React Query aborts this signal when the query is superseded, cancelling
+    // the in-flight request so stale search results cannot land.
+    queryFn: ({ signal }) => coursesApi.list(options, signal),
     staleTime: 1000 * 60 * 2, // 2 minutes
     gcTime: 1000 * 60 * 10, // 10 minutes
   });

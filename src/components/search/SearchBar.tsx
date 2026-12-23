@@ -19,6 +19,9 @@ const SAMPLE_CATEGORIES = [
 // Shown in the dropdown's empty (unfocused-typing) state.
 const TRENDING_CATEGORIES = ['Tailoring', 'Baking', 'Photography', 'Makeup Artistry'];
 
+/** Pause after the last keystroke before a search is committed. */
+export const SEARCH_DEBOUNCE_MS = 250;
+
 type SuggestionType = 'course' | 'category' | 'instructor';
 
 interface Suggestion {
@@ -66,11 +69,55 @@ export function SearchBar({
     removeSavedSearch,
   } = useSearchStore();
   const [localQuery, setLocalQuery] = useState(query);
+  // Only the debounced query drives suggestions and the shared search store,
+  // so rapid typing does not fire a search (or request) per keystroke.
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Aborts the previously committed search whenever a newer one supersedes it.
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  const cancelPendingSearch = () => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+  };
+
+  /** Commits a query immediately, cancelling any pending/in-flight search. */
+  const commitSearch = (value: string) => {
+    cancelPendingSearch();
+    searchAbortRef.current?.abort();
+    searchAbortRef.current = new AbortController();
+    setDebouncedQuery(value);
+    setQuery(value);
+  };
+
+  useEffect(() => {
+    cancelPendingSearch();
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
+      searchAbortRef.current?.abort();
+      searchAbortRef.current = new AbortController();
+      setDebouncedQuery(localQuery);
+      setQuery(localQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return cancelPendingSearch;
+    // setQuery is a stable store action.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localQuery]);
+
+  useEffect(
+    () => () => {
+      cancelPendingSearch();
+      searchAbortRef.current?.abort();
+    },
+    [],
+  );
 
   const suggestions = useMemo<Suggestion[]>(() => {
-    if (!localQuery.trim() || !showSuggestions) return [];
+    if (!debouncedQuery.trim() || !showSuggestions) return [];
 
-    const queryLower = localQuery.toLowerCase();
+    const queryLower = debouncedQuery.toLowerCase();
 
     const categorySuggestions: Suggestion[] = SAMPLE_CATEGORIES.filter((cat) =>
       cat.toLowerCase().includes(queryLower),
@@ -113,7 +160,7 @@ export function SearchBar({
     }
 
     return [...categorySuggestions, ...instructorSuggestions, ...courseSuggestions];
-  }, [localQuery, showSuggestions, courses]);
+  }, [debouncedQuery, showSuggestions, courses]);
 
   // Trending categories shown when the input is empty but focused.
   const showTrending = isOpen && !localQuery.trim() && showSuggestions;
@@ -121,15 +168,15 @@ export function SearchBar({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
+    // Update the input immediately; the search itself is debounced above.
     setLocalQuery(value);
-    setQuery(value);
     setIsOpen(true);
     setSelectedIndex(-1);
   };
 
   const handleClear = () => {
     setLocalQuery('');
-    setQuery('');
+    commitSearch('');
     setIsOpen(false);
     setSelectedIndex(-1);
     inputRef.current?.focus();
@@ -137,7 +184,7 @@ export function SearchBar({
 
   /** Records the given text in the recent-search history. */
   const recordRecentSearch = (value: string) => {
-    setQuery(value);
+    commitSearch(value);
     addRecentSearch();
   };
 
@@ -407,7 +454,7 @@ export function SearchBar({
               </ul>
             ) : (
               <div className="px-3 py-4 text-center text-sm text-ink-400">
-                No results for “{localQuery}”
+                No results for “{debouncedQuery}”
               </div>
             )}
 

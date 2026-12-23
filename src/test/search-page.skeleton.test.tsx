@@ -24,6 +24,12 @@ vi.mock('@/components/search/SearchBar', () => ({
   SearchBar: () => React.createElement('div', { 'data-testid': 'search-bar' }),
 }));
 
+// FilterDrawer currently fails to parse on main; stub it so the page's own
+// loading/result behaviour can be tested in isolation.
+vi.mock('@/components/search/FilterDrawer', () => ({
+  FilterDrawer: () => null,
+}));
+
 describe('Search page skeleton loading states', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -57,5 +63,40 @@ describe('Search page skeleton loading states', () => {
     expect(screen.queryByLabelText(/loading course/i)).not.toBeInTheDocument();
     expect(screen.queryByTestId('results-count-skeleton')).not.toBeInTheDocument();
     expect(screen.queryByTestId('filter-sidebar-skeleton')).not.toBeInTheDocument();
+  });
+
+  it('only displays the latest query results when searches overlap', async () => {
+    render(React.createElement(SearchPageHarness));
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(
+      screen.getByText('Professional Tailoring Masterclass'),
+    ).toBeInTheDocument();
+
+    // Start a search, then supersede it before it resolves.
+    act(() => {
+      useSearchStore.setState({ query: 'baking' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    act(() => {
+      useSearchStore.setState({ query: 'photography' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(
+      screen.getByText('Professional Photography: Capturing Light'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Artisan Baking: From Basics to Pastries'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Professional Tailoring Masterclass'),
+    ).not.toBeInTheDocument();
   });
 });
