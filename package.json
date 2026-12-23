@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "test": "vitest run",
+    "spec:generate": "node scripts/generate-contract-bindings.mjs",
+    "spec:check": "node scripts/check-contract-spec-drift.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",

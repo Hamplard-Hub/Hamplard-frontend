@@ -139,6 +139,31 @@ Run the same commands locally before opening a PR. `~/.npm` and `.next/cache` ar
 
 **Required checks:** `ci` must pass before a PR can be merged. Maintainers should enable it under **Settings → Branches → Branch protection rules → Require status checks to pass before merging**.
 
+Every push and pull request also runs the `contract-spec` workflow (`.github/workflows/contract-spec.yml`), which fails if the pinned contract spec and the generated TypeScript bindings disagree. It needs no `npm install` — see [Contract Interface](#contract-interface-generated-bindings).
+
+---
+
+## Contract Interface (generated bindings)
+
+Every Soroban call is built from **generated TypeScript bindings**. Nothing outside the generated code constructs `xdr.ScVal`, so a contract signature change is a compile error (or a CI failure) instead of a silent runtime break.
+
+| File | Role |
+|------|------|
+| `contracts/hamplard.spec.json` | Pinned contract spec (`specVersion` + SHA-256) — the single source of truth for every entry point the frontend calls |
+| `src/lib/stellar/generated/hamplard-contract.ts` | Generated bindings: typed argument interfaces and `xdr.ScVal` encoders. **Never edit by hand** |
+| `scripts/generate-contract-bindings.mjs` | Generator — plain Node, no dependencies |
+| `scripts/check-contract-spec-drift.mjs` | Drift check run by CI (`npm run spec:check`) |
+| `src/lib/stellar/contract.ts` | Transport only (simulate → sign → submit); it calls `createHamplardClient()` from the bindings |
+
+### Changing a contract signature
+
+1. Update `contracts/hamplard.spec.json` to match the contract (function name, params, types) and bump `specVersion`.
+2. Regenerate the bindings: `npm run spec:generate`
+3. Verify: `npm run spec:check && npm test`
+4. Commit **the spec and the generated file together** — CI rejects any PR where they disagree.
+
+Supported spec types: `address`, `string`, `symbol`, `bool`, `u32`, `i32`, `u64`, `i64`, `u128`, `i128`, `bytes`, `vec<T>`. Anything else fails generation with instructions rather than emitting a wrong encoding.
+
 ---
 
 ## License

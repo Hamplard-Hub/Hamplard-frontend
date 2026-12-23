@@ -3,11 +3,18 @@
  * Soroban contract calls for Hamplard.
  * Students call enroll() to pay and get access.
  * Instructors call register_course() when submitting for review.
- * 
+ *
+ * Argument encoding comes from the generated bindings
+ * (src/lib/stellar/generated/hamplard-contract.ts), which are produced from
+ * the pinned spec at contracts/hamplard.spec.json. Never build xdr.ScVal
+ * arguments by hand here — add the entry point to the spec and run
+ * `npm run spec:generate`. CI fails if the spec and bindings drift apart.
+ *
  * Note: Stellar SDK imports are deferred to reduce initial bundle size.
  */
 
 import { signTx } from './freighter';
+import { createHamplardClient } from './generated/hamplard-contract';
 import type { SorobanRpc, xdr } from '@stellar/stellar-sdk';
 
 const RPC_URL     = process.env.NEXT_PUBLIC_STELLAR_RPC_URL!;
@@ -65,6 +72,17 @@ async function invokeContract(caller: string, method: string, args: xdr.ScVal[])
   return waitForTx(resp.hash);
 }
 
+/**
+ * Binds the generated, spec-pinned encoders to this module's transport
+ * (simulate → sign → submit). Call sites get typed methods and never build
+ * xdr.ScVal themselves — argument encoding lives in
+ * src/lib/stellar/generated/hamplard-contract.ts (contracts/hamplard.spec.json).
+ */
+async function contractClient(callerAddress: string) {
+  const sdk = await getStellarSdk();
+  return createHamplardClient(sdk, (method, args) => invokeContract(callerAddress, method, args));
+}
+
 async function waitForTx(hash: string): Promise<string> {
   const sdk = await getStellarSdk();
   const rpc = await getRpc();
@@ -87,11 +105,11 @@ export async function enrollInCourse(params: {
   callerAddress: string;
   courseId: string;
 }): Promise<string> {
-  const sdk = await getStellarSdk();
-  return invokeContract(params.callerAddress, 'enroll', [
-    new sdk.Address(params.callerAddress).toScVal(),
-    sdk.nativeToScVal(params.courseId, { type: 'string' }),
-  ]);
+  const client = await contractClient(params.callerAddress);
+  return client.enroll({
+    caller: params.callerAddress,
+    courseId: params.courseId,
+  });
 }
 
 /**
@@ -104,12 +122,12 @@ export async function registerCourseOnChain(params: {
   tokenAddress: string;
   platformFeePct?: number;
 }): Promise<string> {
-  const sdk = await getStellarSdk();
-  return invokeContract(params.callerAddress, 'register_course', [
-    new sdk.Address(params.callerAddress).toScVal(),
-    sdk.nativeToScVal(params.courseId, { type: 'string' }),
-    sdk.nativeToScVal(params.price, { type: 'i128' }),
-    new sdk.Address(params.tokenAddress).toScVal(),
-    sdk.nativeToScVal(params.platformFeePct ?? 0, { type: 'u32' }),
-  ]);
+  const client = await contractClient(params.callerAddress);
+  return client.register_course({
+    caller: params.callerAddress,
+    courseId: params.courseId,
+    price: params.price,
+    token: params.tokenAddress,
+    platformFeePct: params.platformFeePct ?? 0,
+  });
 }
