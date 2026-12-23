@@ -66,6 +66,7 @@ export default function ContinueLearningBanner() {
             alt={course.title}
             width={144}
             height={96}
+            sizes="144px"
             className="h-24 w-36 rounded-lg object-cover"
           />
         )}

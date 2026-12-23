@@ -88,6 +88,7 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
             alt={`${testimonial.name} avatar`}
             width={56}
             height={56}
+            sizes="(max-width: 640px) 48px, 56px"
             className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover shrink-0"
           />
         ) : (
