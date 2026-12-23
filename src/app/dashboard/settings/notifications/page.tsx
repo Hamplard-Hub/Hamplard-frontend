@@ -63,7 +63,7 @@ export default function NotificationSettingsPage() {
       }
     };
 
-    load();
+    load().catch((error) => { console.error("Failed to load notification preferences", error); setLoading(false); toast.error({ title: "Could not load notification settings", description: "Using default preferences." }); });
   }, []);
 
   const updatePreference = (type: NotificationType, channel: Channel) => {

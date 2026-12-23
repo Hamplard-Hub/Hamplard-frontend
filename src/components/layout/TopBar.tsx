@@ -9,6 +9,7 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 import { useAuthStore } from '@/lib/hooks/use-auth-store';
 import { notificationsApi } from '@/lib/api/services';
 import { shortAddress } from '@/lib/utils';
+import { useToast } from '@/lib/hooks/use-toast';
 
 const CATEGORIES = [
   { title: 'Creative Arts', items: ['Photography', 'Makeup Artistry', 'Fashion Design', 'Nail Technology'] },
@@ -18,6 +19,7 @@ const CATEGORIES = [
 
 export function TopBar() {
   const { isConnected, user, address } = useAuthStore();
+  const { error: toastError } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -35,17 +37,20 @@ export function TopBar() {
         setUnreadCount(response.data.length);
       } catch {
         setUnreadCount(0);
+        toastError({ title: 'Notifications unavailable', description: 'Could not load your unread notification count.' });
       }
     };
 
-    refreshCount();
+    refreshCount().catch(() => {
+      // refreshCount reports API errors and resets the displayed count.
+    });
     window.addEventListener('hamplard:notifications-updated', refreshCount);
 
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('hamplard:notifications-updated', refreshCount as EventListener);
     };
-  }, []);
+  }, [toastError]);
 
   const avatarText = useMemo(() => {
     if (user?.name) return user.name.slice(0, 1).toUpperCase();

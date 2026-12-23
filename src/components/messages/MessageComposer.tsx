@@ -63,7 +63,9 @@ export function MessageComposer({ onSendMessage, disabled = false }: MessageComp
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      handleSend().catch(() => {
+        // handleSend catches send failures and preserves the unsent draft.
+      });
     }
   };
 

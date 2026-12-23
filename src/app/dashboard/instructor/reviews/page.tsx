@@ -240,7 +240,7 @@ export default function InstructorReviewsPage() {
         setLoading(false);
       }
     }
-    load();
+    load().catch((error) => { console.error("Failed to load courses", error); setLoading(false); toast.error({ title: "Failed to load courses" }); });
   }, []);
 
   useEffect(() => {

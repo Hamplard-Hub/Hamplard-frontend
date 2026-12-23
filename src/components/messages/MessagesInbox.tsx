@@ -13,6 +13,7 @@ export function MessagesInbox() {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [messageLoadError, setMessageLoadError] = useState(false);
   const [showThreadOnMobile, setShowThreadOnMobile] = useState(false);
 
   const fetchConversations = useCallback(async () => {
@@ -31,10 +32,14 @@ export function MessagesInbox() {
   }, [selectedId]);
 
   useEffect(() => {
-    fetchConversations();
+    fetchConversations().catch(() => {
+      // fetchConversations handles API errors and clears its loading state.
+    });
 
     const handleUpdate = () => {
-      fetchConversations();
+      fetchConversations().catch(() => {
+        // fetchConversations handles API errors and clears its loading state.
+      });
     };
     window.addEventListener('hamplard:messages-updated', handleUpdate);
     return () => window.removeEventListener('hamplard:messages-updated', handleUpdate);
@@ -49,6 +54,7 @@ export function MessagesInbox() {
 
     let isMounted = true;
     setLoadingMessages(true);
+    setMessageLoadError(false);
 
     messagesApi
       .getMessages(selectedId)
@@ -56,10 +62,14 @@ export function MessagesInbox() {
         if (isMounted) {
           setMessages(thread);
           // Mark as read
-          messagesApi.markAsRead(selectedId);
+          messagesApi.markAsRead(selectedId).catch(() => {
+            // Reading status is secondary to displaying the conversation.
+          });
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (isMounted) setMessageLoadError(true);
+      })
       .finally(() => {
         if (isMounted) setLoadingMessages(false);
       });
@@ -82,7 +92,9 @@ export function MessagesInbox() {
     if (!selectedId) return;
     const sent = await messagesApi.sendMessage(selectedId, content, attachments);
     setMessages((prev) => [...prev, sent]);
-    fetchConversations();
+    fetchConversations().catch(() => {
+      // fetchConversations handles API errors and clears its loading state.
+    });
   };
 
   const selectedConversation = conversations.find((c) => c.id === selectedId) || null;
@@ -109,6 +121,11 @@ export function MessagesInbox() {
         }`}
       >
         <div className="flex-1 overflow-hidden">
+          {messageLoadError && (
+            <p role="alert" className="p-4 text-sm text-red-600">
+              Could not load messages. Please try again.
+            </p>
+          )}
           <MessageThread
             conversation={selectedConversation}
             messages={messages}

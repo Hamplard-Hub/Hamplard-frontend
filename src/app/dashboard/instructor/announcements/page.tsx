@@ -106,7 +106,7 @@ export default function InstructorAnnouncementsPage() {
         setLoadingAnnouncements(false);
       }
     };
-    loadData();
+    loadData().catch((error) => { console.error("Failed to load announcements", error); setLoadingCourses(false); setLoadingAnnouncements(false); setFeedback("Unable to load announcements. Please refresh and try again."); });
   }, [reset]);
 
   const clearComposer = (courseId = "") => {

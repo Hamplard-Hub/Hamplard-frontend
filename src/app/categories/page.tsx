@@ -6,6 +6,7 @@ import { BookOpen } from 'lucide-react';
 import { coursesApi } from '@/lib/api/services';
 import { getCategoryMeta } from '@/components/category/CategoryHero';
 import type { Category } from '@/types';
+import { useToast } from '@/lib/hooks/use-toast';
 
 const GROUPS = [
   {
@@ -38,6 +39,7 @@ export default function CategoriesIndexPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -60,12 +62,16 @@ export default function CategoriesIndexPage() {
         setCounts(countMap);
       } catch (error) {
         console.error('Failed to load categories', error);
+        toast.error({ title: 'Unable to load categories', description: 'Please try again later.' });
       } finally {
         setLoading(false);
       }
     };
 
-    fetchData();
+    fetchData().catch((error) => {
+      console.error('Unexpected category loading error', error);
+      toast.error({ title: 'Unable to load categories', description: 'Please try again later.' });
+    });
   }, []);
 
   const getCategoryBySlug = (slug: string) => {

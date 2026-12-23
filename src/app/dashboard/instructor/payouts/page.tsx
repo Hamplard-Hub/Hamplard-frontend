@@ -62,7 +62,7 @@ export default function InstructorPayoutsPage() {
       }
     };
 
-    fetchPayoutData();
+    fetchPayoutData().catch((err) => { setError(err instanceof Error ? err.message : "Failed to load payout data"); setLoading(false); });
   }, []);
 
   const handleSaveMethod = () => {

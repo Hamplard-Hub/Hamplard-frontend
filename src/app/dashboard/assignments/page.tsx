@@ -52,7 +52,7 @@ export default function AssignmentsPage() {
       }
     };
 
-    fetchAssignments();
+    fetchAssignments().catch((err) => { setError(err instanceof Error ? err.message : "Failed to load assignments"); setLoading(false); });
   }, []);
 
   const filtered = assignments.filter((a) => a.status === activeTab);

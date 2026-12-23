@@ -248,7 +248,7 @@ export default function InstructorQAPage() {
         setLoading(false);
       }
     }
-    load();
+    load().catch((error) => { console.error("Failed to load Q&A", error); setLoading(false); toast.error({ title: "Failed to load Q&A", description: "Please try again." }); });
   }, []);
 
   const filteredItems = useMemo(() => {

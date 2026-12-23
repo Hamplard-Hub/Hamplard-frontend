@@ -8,6 +8,7 @@ import { cn, timeAgo } from '@/lib/utils';
 import type { Notification } from '@/types';
 import { isToday } from 'date-fns';
 import { useNotificationStore } from '@/lib/hooks/use-notification-store';
+import { useToast } from '@/lib/hooks/use-toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -133,6 +134,7 @@ function NotificationRow({ notification: n, onRead }: NotificationRowProps) {
 
 export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
+  const { error: toastError } = useToast();
 
   const { notifications, loading, fetched, fetchNotifications, markRead, markAllRead } =
     useNotificationStore();
@@ -147,9 +149,11 @@ export function NotificationDropdown() {
   // ── Fetch on first open ────────────────────────────────────────────────────
   useEffect(() => {
     if (open && !fetched) {
-      fetchNotifications();
+      fetchNotifications().catch(() => {
+        toastError({ title: 'Notifications unavailable', description: 'Could not load notifications. Please try again.' });
+      });
     }
-  }, [open, fetched, fetchNotifications]);
+  }, [open, fetched, fetchNotifications, toastError]);
 
   // ── Outside click ──────────────────────────────────────────────────────────
   useEffect(() => {

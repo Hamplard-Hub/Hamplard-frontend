@@ -66,7 +66,7 @@ export function NewReleasesClient() {
       }
     }
 
-    loadCourses();
+    loadCourses().catch((error) => { console.error("Failed to load new releases", error); if (!cancelled) { setError(true); setLoading(false); } });
 
     return () => {
       cancelled = true;

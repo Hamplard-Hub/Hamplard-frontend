@@ -90,7 +90,7 @@ export default function LiveSessionsPage() {
         if (isMounted) setLoading(false);
       }
     }
-    loadData();
+    loadData().catch((err) => { console.error("Failed to load live sessions", err); if (isMounted) setLoading(false); toast.error({ title: "Failed to load live sessions", description: "Please try again." }); });
     return () => {
       isMounted = false;
     };

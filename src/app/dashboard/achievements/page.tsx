@@ -31,7 +31,9 @@ export default function AchievementsPage() {
   }, []);
 
   useEffect(() => {
-    loadAchievements();
+    loadAchievements().catch(() => {
+      toast.error({ title: 'Unable to load achievements', description: 'Please try again later.' });
+    });
 
     // Listen for new badge awards
     const handleEarned = (e: Event) => {
@@ -41,7 +43,9 @@ export default function AchievementsPage() {
           title: '🎉 Achievement Unlocked!',
           description: `You've earned the "${customEvent.detail.title}" badge!`,
         });
-        loadAchievements();
+        loadAchievements().catch(() => {
+          toast.error({ title: 'Unable to refresh achievements', description: 'Please try again later.' });
+        });
       }
     };
 

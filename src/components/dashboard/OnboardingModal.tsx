@@ -124,6 +124,8 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         spread: Math.random() * 360,
         origin: { x: Math.random(), y: Math.random() * 0.5 },
         colors: ['#7f77dd', '#26215c', '#eeedfe', '#3c3489'],
+      }).catch(() => {
+        // Celebration is non-critical; continue onboarding if the canvas is unavailable.
       });
 
       requestAnimationFrame(frame);

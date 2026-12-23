@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Copy, Check, Download, Share2, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/lib/hooks/use-toast';
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
@@ -17,6 +18,7 @@ function ConfirmationContent() {
       : `/gift/claim/${token}`;
 
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
 
   const handleCopy = async () => {
     try {
@@ -40,7 +42,7 @@ function ConfirmationContent() {
         /* user cancelled */
       }
     } else {
-      handleCopy();
+      await handleCopy();
     }
   };
 
