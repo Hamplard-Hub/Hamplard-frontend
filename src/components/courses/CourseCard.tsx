@@ -9,6 +9,7 @@ import { useHoverPrefetch } from '@/lib/hooks/useHoverPrefetch';
 import { courseInstructorPath } from '@/lib/instructors';
 import { SmartImage } from '@/components/ui/SmartImage';
 import { currencyApi } from '@/lib/api/services';
+import { CourseEffort } from '@/components/courses/CourseEffort';
 import type { Course } from '@/types';
 import {
   CURRENCY_PREFERENCE_CHANGED_EVENT,
@@ -255,6 +256,9 @@ export function CourseCard({
               instructorName
             )}
           </p>
+
+          {/* Difficulty meter + weekly time commitment */}
+          <CourseEffort course={course} className="mb-3" />
 
           {/* Star rating + review count */}
           {rating !== null && (

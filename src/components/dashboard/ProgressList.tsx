@@ -156,10 +156,18 @@ export default function ProgressList({ enrollments }: { enrollments: Enrollment[
       </div>
 
       {visibleItems.length === 0 ? (
-        <div className="card p-12 text-center">
-          <BookOpen className="w-10 h-10 text-saffron-200 mx-auto mb-3" />
+        <div className="card p-12 text-center" role="status">
+          <BookOpen className="w-10 h-10 text-saffron-200 mx-auto mb-3" aria-hidden="true" />
           <p className="text-sm font-medium text-ink-700">No courses match this filter</p>
           <p className="text-xs text-ink-400 mt-1">Try another progress category.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={() => setFilter('all')} className="btn-secondary inline-flex text-xs">
+              Show all courses
+            </button>
+            <Link href="/courses" className="btn-primary inline-flex text-xs">
+              Browse courses
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-3">

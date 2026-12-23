@@ -246,6 +246,10 @@ export interface RevenuePoint {
   month: string;
   revenue: number;
   date: string;
+  /** Expected hours of study per week. */
+  hoursPerWeek?: number | null;
+  /** Expected course length in weeks. */
+  durationWeeks?: number | null;
 }
 
 export interface LessonProgress {
