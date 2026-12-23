@@ -28,16 +28,11 @@ import type {
   PaginatedResponse,
   Review,
   SavedPaymentMethod,
-  CourseModule,
   ShowcaseProject,
   ShowcaseComment,
   StudentDetail,
   StudentEnrollmentRow,
   SubmitShowcasePayload,
-  Instructor,
-  InstructorProfile,
-  InstructorSort,
-  Review,
   User,
 } from '@/types';
 import type { CurrencyRates } from '@/lib/utils';
@@ -860,6 +855,13 @@ export const notificationsApi = {
     // Let every unread badge (header, top bar, bottom tabs) refresh.
     emitNotificationsUpdated();
   },
+  /**
+   * Marks every notification for the current user as read (Issue #488).
+   *
+   * The local mirror is always updated too, so locally generated notifications
+   * (announcements, price drops) stay read even when the API call succeeds, and
+   * every open view hears about it through `hamplard:notifications-updated`.
+   */
   markAllRead: async () => {
     try {
       await apiClient.patch("/notifications/read-all");

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
@@ -33,6 +33,8 @@ export function notificationHref(n: Notification): string {
       return '/dashboard/courses';
     case 'PAYMENT_RECEIVED':
       return '/dashboard/instructor';
+    case 'PRICE_DROP':
+      return '/dashboard/wishlist';
     default:
       return '/notifications';
   }
@@ -60,6 +62,7 @@ const TYPE_AVATAR_BG: Record<string, string> = {
   ASSIGNMENT_SUBMITTED: 'bg-blue-500',
   PAYMENT_RECEIVED: 'bg-leaf-500',
   NEW_ENROLLMENT: 'bg-saffron-500',
+  PRICE_DROP: 'bg-rose-500',
 };
 
 // ─── Sub-component: single notification row ───────────────────────────────────
@@ -155,6 +158,15 @@ export function NotificationDropdown() {
     }
   }, [open, fetched, fetchNotifications, toastError]);
 
+  // ── Stay in sync with other views (notifications page, price-drop alerts) ──
+  useEffect(() => {
+    function handleUpdated() {
+      if (useNotificationStore.getState().fetched) fetchNotifications();
+    }
+    window.addEventListener('hamplard:notifications-updated', handleUpdated);
+    return () => window.removeEventListener('hamplard:notifications-updated', handleUpdated);
+  }, [fetchNotifications]);
+
   // ── Outside click ──────────────────────────────────────────────────────────
   useEffect(() => {
     function handleMouseDown(e: MouseEvent) {
@@ -239,6 +251,28 @@ export function NotificationDropdown() {
             )}
           </div>
 
+          {/* Type filter */}
+          {types.length > 1 && (
+            <div className="border-b border-white/10 px-4 py-2">
+              <label htmlFor="notification-dropdown-type" className="sr-only">
+                Filter notifications by type
+              </label>
+              <select
+                id="notification-dropdown-type"
+                value={activeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="w-full rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-hamplard-primary"
+              >
+                <option value={ALL_TYPES} className="text-ink-900">All types</option>
+                {types.map((type) => (
+                  <option key={type} value={type} className="text-ink-900">
+                    {notificationTypeLabel(type)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Body */}
           <div className="max-h-[420px] overflow-y-auto">
             {loading ? (
@@ -252,6 +286,17 @@ export function NotificationDropdown() {
                 <Bell className="h-8 w-8 text-white/20" />
                 <p className="text-sm text-white/50">You&apos;re all caught up!</p>
                 <p className="text-xs text-white/30">No notifications yet.</p>
+              </div>
+            ) : groups.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                <p className="text-sm text-white/50">No notifications of this type.</p>
+                <button
+                  type="button"
+                  onClick={() => setTypeFilter(ALL_TYPES)}
+                  className="text-xs font-medium text-hamplard-primary hover:text-white focus:outline-none focus-visible:underline"
+                >
+                  Show all types
+                </button>
               </div>
             ) : (
               /* Today / Yesterday / Earlier */

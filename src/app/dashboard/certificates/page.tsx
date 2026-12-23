@@ -52,10 +52,17 @@ export default function CertificatesPage() {
         <EmptyState
           icon={<Award className="w-6 h-6" />}
           title="No certificates yet"
-          description="Complete a course to earn your first blockchain-verified certificate. Find a course to get started."
+          description="Finish any course to earn a blockchain-verified certificate you can share with clients and employers. Find a course to get started."
           actionLabel="Browse courses"
           actionHref="/courses"
-        />
+        >
+          <Link
+            href="/dashboard/my-courses"
+            className="mt-3 text-xs font-medium text-saffron-700 hover:underline focus:outline-none focus-visible:underline"
+          >
+            Already enrolled? Continue learning
+          </Link>
+        </EmptyState>
       ) : (
         <div className="space-y-4">
           {certificates.map((cert) => (

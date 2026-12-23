@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, TrendingUp } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import ProgressList from '@/components/dashboard/ProgressList';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { enrollmentsApi } from '@/lib/api/services';
 import type { Enrollment } from '@/types';
 
@@ -33,6 +34,14 @@ export default function ProgressPage() {
           icon={<TrendingUp className="w-6 h-6" />}
           title="No learning progress yet"
           description="Enroll in a course and your lessons, hours learned, and completion will be tracked here."
+          actionLabel="Browse courses"
+          actionHref="/courses"
+        />
+      ) : enrollments.length === 0 ? (
+        <EmptyState
+          icon={<TrendingUp className="w-6 h-6" aria-hidden="true" />}
+          title="Your progress starts here"
+          description="Once you enroll in a course, your completion, hours learned and next lessons will show up on this page."
           actionLabel="Browse courses"
           actionHref="/courses"
         />

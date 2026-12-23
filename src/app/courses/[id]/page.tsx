@@ -9,6 +9,12 @@ import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
 import { StickyEnrollBar } from '@/components/courses/StickyEnrollBar';
 import { CourseOutcomes } from '@/components/courses/CourseOutcomes';
 import { CourseEffort, DifficultyMeter, getTimeCommitment } from '@/components/courses/CourseEffort';
+import {
+  CourseEffort,
+  DifficultyMeter,
+  courseDifficulty,
+  courseEffortLabel,
+} from '@/components/courses/CourseEffortIndicators';
 
 // Metadata and JSON-LD are handled by the server layout at
 // src/app/courses/[id]/layout.tsx — no need to duplicate them here.
@@ -56,6 +62,8 @@ export default async function CoursePage({ params }: Props) {
   const totalMinutes = courseTotalMins(course.totalDuration ?? 0);
   const lessons = course.modules?.flatMap((module) => module.lessons).length ?? 0;
   const commitment = getTimeCommitment(course);
+  const effortLabel = courseEffortLabel(course);
+  const hasDifficulty = courseDifficulty(course) !== null;
 
   return (
     <div className="min-h-screen bg-ink-50 px-5 py-16">
@@ -103,6 +111,12 @@ export default async function CoursePage({ params }: Props) {
                 </span>
               </div>
               <h1 className="font-display text-4xl font-bold text-ink-900">{course.title}</h1>
+              {(effortLabel || hasDifficulty) && (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-600">
+                  <CourseEffort course={course} className="font-medium" />
+                  <DifficultyMeter course={course} size="md" className="font-medium" />
+                </div>
+              )}
               <p className="text-lg leading-relaxed text-ink-500">
                 {course.description ??
                   'A practical Hamplard course with verified lessons and certification.'}

@@ -21,6 +21,7 @@ const TYPE_COLORS: Record<string, string> = {
   PAYMENT_RECEIVED:     'bg-leaf-50 text-leaf-700',
   NEW_ENROLLMENT:       'bg-saffron-50 text-saffron-700',
   COURSE_ANNOUNCEMENT:  'bg-blue-50 text-blue-700',
+  PRICE_DROP:           'bg-rose-50 text-rose-700',
 };
 
 const ALL_TYPES = 'ALL';
@@ -56,6 +57,17 @@ export default function NotificationsPage() {
   );
 
   const unread = notifications.filter((n) => !n.read).length;
+  const showSpinner = loading && !fetched;
+
+  const handleMarkAllRead = async () => {
+    setMarkingAll(true);
+    try {
+      await markAllRead();
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
   const showSpinner = loading && !fetched;
 
   return (
@@ -110,6 +122,14 @@ export default function NotificationsPage() {
           title="No notifications of this type"
           description="Try another type to see more updates."
           actionLabel="Show all notifications"
+          onAction={() => setTypeFilter(ALL_TYPES)}
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState
+          icon={<Filter className="w-6 h-6" />}
+          title="No notifications of this type"
+          description="Try a different type to see more updates."
+          actionLabel="Show all types"
           onAction={() => setTypeFilter(ALL_TYPES)}
         />
       ) : (

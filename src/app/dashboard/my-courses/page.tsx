@@ -216,40 +216,50 @@ const SORT_OPTIONS: { id: SortOption; label: string }[] = [
 
 // ── Empty state ────────────────────────────────────────────────────────────
 
-function EmptyState({
-  tab,
-  hasSearch,
-  onClearSearch,
-}: {
+interface EmptyStateProps {
   tab: FilterTab;
-  hasSearch: boolean;
-  onClearSearch: () => void;
-}) {
+  /** The learner has no enrollments at all, as opposed to a filter matching nothing. */
+  isNewUser: boolean;
+  searchTerm: string;
+  onReset: () => void;
+}
+
+function EmptyState({ tab, isNewUser, searchTerm, onReset }: EmptyStateProps) {
   const messages: Record<FilterTab, { emoji: string; title: string; body: string }> = {
-    all:          { emoji: '📚', title: 'No courses yet',       body: 'Browse the catalogue and start your learning journey.' },
+    all:          { emoji: '📚', title: 'No courses match',     body: 'Nothing in your library matches right now.' },
     'in-progress':{ emoji: '▶️',  title: 'Nothing in progress', body: 'Start a course and your active learning will appear here.' },
     completed:    { emoji: '🏆', title: 'No completed courses', body: 'Keep going — your completed courses will show up here.' },
     archived:     { emoji: '📦', title: 'No archived courses',  body: 'Refunded or archived enrollments will appear here.' },
   };
-  const { emoji, title, body } = messages[tab];
+
+  let { emoji, title, body } = messages[tab];
+  if (isNewUser) {
+    emoji = '👋';
+    title = 'Welcome! Your learning library is empty';
+    body  = 'Enroll in your first course and it will appear here, ready to pick up where you left off.';
+  } else if (searchTerm) {
+    emoji = '🔍';
+    title = `No courses match “${searchTerm}”`;
+    body  = 'Try a different keyword or clear your filters.';
+  }
+
+  const canReset = !isNewUser && (searchTerm.length > 0 || tab !== 'all');
+
   return (
     <div className="card p-14 text-center col-span-full" role="status">
-      <span className="text-5xl block mb-4" aria-hidden="true">{hasSearch ? '🔍' : emoji}</span>
-      <p className="text-base font-semibold text-ink-900 mb-1">
-        {hasSearch ? `No results for your search` : title}
-      </p>
-      <p className="text-sm text-ink-400 mb-6">
-        {hasSearch ? 'Try a different keyword.' : body}
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {hasSearch && (
-          <button type="button" onClick={onClearSearch} className="btn-secondary inline-flex">
-            Clear search
-          </button>
-        )}
+      <span className="text-5xl block mb-4" aria-hidden="true">{emoji}</span>
+      <h2 className="text-base font-semibold text-ink-900 mb-1">{title}</h2>
+      <p className="text-sm text-ink-400 mb-6 max-w-md mx-auto">{body}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <Link href="/courses" className="btn-primary inline-flex">
+          <BookOpen className="w-4 h-4" aria-hidden="true" />
           Browse courses
         </Link>
+        {canReset && (
+          <button type="button" onClick={onReset} className="btn-secondary inline-flex">
+            Clear filters
+          </button>
+        )}
       </div>
     </div>
   );
@@ -317,7 +327,7 @@ export default function MyCoursesPage() {
             </p>
           )}
         </div>
-        <Link href="/" className="btn-secondary hidden sm:inline-flex">
+        <Link href="/courses" className="btn-secondary hidden sm:inline-flex">
           Browse more
         </Link>
       </div>
@@ -418,8 +428,9 @@ export default function MyCoursesPage() {
         <div className="course-grid">
           <EmptyState
             tab={activeTab}
-            hasSearch={search.trim().length > 0}
-            onClearSearch={() => setSearch('')}
+            isNewUser={enrollments.length === 0}
+            searchTerm={search.trim()}
+            onReset={() => { setSearch(''); setActiveTab('all'); }}
           />
         </div>
       ) : (

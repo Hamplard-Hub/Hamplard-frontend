@@ -153,6 +153,59 @@ export default function WishlistPage() {
   const unavailable  = hydrated && !loading ? courseIds.length - saved.length : 0;
   const bulkDisabled = !hydrated || loading || bulkAction !== null;
 
+  // ── Price-drop alerts (Issue #489) ────────────────────────────────────────
+  // Remember the first price seen for every saved course so a later drop can be spotted.
+  useEffect(() => {
+    saved.forEach((course) => {
+      if (priceAlerts[course.id]?.baselinePrice == null) recordPrice(course.id, course.price);
+    });
+  }, [saved, priceAlerts, recordPrice]);
+
+  const priceDrops = useMemo(() => {
+    const drops: Record<string, PriceDrop> = {};
+    saved.forEach((course) => {
+      const alert = priceAlerts[course.id];
+      const previous = alert?.baselinePrice;
+      if (!alert?.enabled || previous == null || previous <= 0) return;
+      if (!Number.isFinite(course.price) || course.price >= previous) return;
+      drops[course.id] = {
+        course,
+        previousPrice: previous,
+        percent: Math.round((1 - course.price / previous) * 100),
+      };
+    });
+    return drops;
+  }, [saved, priceAlerts]);
+  const dropList = useMemo(() => Object.values(priceDrops), [priceDrops]);
+
+  // Raise one in-app notification per detected drop; the service ignores repeats.
+  const notified = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    dropList.forEach(({ course, previousPrice }) => {
+      const key = `${course.id}:${course.price}`;
+      if (notified.current.has(key)) return;
+      notified.current.add(key);
+      wishlistApi.notifyPriceDrop({
+        courseId: course.id,
+        courseTitle: course.title,
+        previousPrice,
+        currentPrice: course.price,
+      }).catch(() => null);
+    });
+  }, [dropList]);
+
+  const handleTogglePriceAlert = (course: Course) => {
+    const enabled = !priceAlerts[course.id]?.enabled;
+    setPriceAlert(course.id, enabled, course.price);
+    wishlistApi.setPriceAlert(course.id, enabled).catch(() => null);
+    toast.success({
+      title: enabled ? 'Price-drop alert on' : 'Price-drop alert off',
+      description: enabled
+        ? `We'll let you know if "${course.title}" gets cheaper.`
+        : `You won't get price alerts for "${course.title}".`,
+    });
+  };
+
   const handleMoveAllToCart = async () => {
     setBulkAction('move');
     try {
@@ -288,6 +341,49 @@ export default function WishlistPage() {
               </p>
             </div>
           )}
+          {dropList.length > 0 && (
+            <section
+              role="status"
+              aria-labelledby="price-drop-heading"
+              className="card mb-6 border border-rose-100 bg-rose-50/60 p-4"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                  <TrendingDown className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 id="price-drop-heading" className="text-sm font-semibold text-ink-900">
+                    {dropList.length === 1
+                      ? 'A saved course just got cheaper'
+                      : `${dropList.length} saved courses just got cheaper`}
+                  </h2>
+                  <ul className="mt-2 space-y-1.5">
+                    {dropList.map(({ course, previousPrice, percent }) => (
+                      <li key={course.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-600">
+                        <span className="font-medium text-ink-800">{course.title}</span>
+                        <span>
+                          <span className="line-through text-ink-400">{formatUsdc(previousPrice)}</span>
+                          {' → '}
+                          <span className="font-semibold text-rose-700">{formatUsdc(course.price)}</span>
+                          {' '}
+                          <span className="text-rose-600">(−{percent}%)</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => acknowledgeDrop(course.id, course.price)}
+                          className="text-xs font-medium text-saffron-700 hover:underline focus:outline-none focus-visible:underline"
+                          aria-label={`Dismiss price drop for ${course.title}`}
+                        >
+                          Dismiss
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          )}
+
           <div className="course-grid">
             {saved.map((course) => {
               const drop = priceDrops[course.id];

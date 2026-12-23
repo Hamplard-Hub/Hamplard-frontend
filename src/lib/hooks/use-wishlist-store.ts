@@ -31,7 +31,23 @@ interface WishlistStore {
   remove:       (courseId: string) => void;
   isWishlisted: (courseId: string) => boolean;
   clear:        () => void;
+  /** Turns the price-drop alert for a saved course on or off. */
+  setPriceAlert: (courseId: string, enabled: boolean, currentPrice?: number | null) => void;
+  /** Records the first price seen for a saved course, so later drops can be detected. */
+  recordPrice: (courseId: string, price: number) => void;
+  /** Accepts the current price as the new baseline, dismissing the drop. */
+  acknowledgePriceDrop: (courseId: string, price: number) => void;
 }
+
+const validPrice = (price: unknown): number | null =>
+  typeof price === 'number' && Number.isFinite(price) && price >= 0 ? price : null;
+
+const withoutAlert = (alerts: Record<string, PriceAlert>, courseId: string) => {
+  if (!(courseId in alerts)) return alerts;
+  const next = { ...alerts };
+  delete next[courseId];
+  return next;
+};
 
 export const useWishlistStore = create<WishlistStore>()(
   persist(

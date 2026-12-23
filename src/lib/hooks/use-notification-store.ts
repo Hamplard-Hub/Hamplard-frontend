@@ -64,8 +64,8 @@ interface NotificationState {
   /** Optimistically mark a single notification as read. */
   markRead: (id: string) => void;
 
-  /** Optimistically mark all notifications as read. */
-  markAllRead: () => void;
+  /** Optimistically mark all notifications as read, then persist via the API. */
+  markAllRead: () => Promise<void>;
 }
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
@@ -100,10 +100,11 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     }));
   },
 
-  markAllRead: () => {
-    notificationsApi.markAllRead().catch(() => null);
+  markAllRead: async () => {
+    // Clear the badge immediately; the service keeps the API and local mirror in sync.
     set((s) => ({
       notifications: s.notifications.map((n) => ({ ...n, read: true })),
     }));
+    await notificationsApi.markAllRead().catch(() => null);
   },
 }));

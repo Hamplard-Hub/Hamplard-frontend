@@ -214,7 +214,42 @@ describe('CourseCard', () => {
     it('shows level chip when no badge is present', () => {
       const courseWithoutBadge = { ...mockCourse, badge: undefined };
       render(<CourseCard course={courseWithoutBadge} />);
-      expect(screen.getByText(/intermediate/i)).toBeInTheDocument();
+      // The difficulty meter repeats the level as its label, so pick out the chip itself.
+      const chip = screen.getAllByText(/intermediate/i).find((el) => el.classList.contains('bg-hamplard-lilac'));
+      expect(chip).toBeInTheDocument();
+    });
+  });
+
+  describe('Effort and Difficulty Indicators', () => {
+    it('shows weekly hours and total weeks', () => {
+      render(<CourseCard course={{ ...mockCourse, weeklyHours: 3, durationWeeks: 4 }} />);
+      expect(screen.getByText('3 hrs/week for 4 weeks')).toBeInTheDocument();
+    });
+
+    it('uses singular units for one hour and one week', () => {
+      render(<CourseCard course={{ ...mockCourse, weeklyHours: 1, durationWeeks: 1 }} />);
+      expect(screen.getByText('1 hr/week for 1 week')).toBeInTheDocument();
+    });
+
+    it('renders a difficulty meter derived from the course level', () => {
+      render(<CourseCard course={mockCourse} />);
+      expect(screen.getByRole('img', { name: 'Difficulty: Intermediate (2 of 3)' })).toBeInTheDocument();
+    });
+
+    it('prefers an explicit difficulty over the level', () => {
+      render(<CourseCard course={{ ...mockCourse, difficulty: 3 }} />);
+      expect(screen.getByRole('img', { name: 'Difficulty: Advanced (3 of 3)' })).toBeInTheDocument();
+    });
+
+    it('omits missing or invalid metadata without rendering NaN', () => {
+      render(
+        <CourseCard
+          course={{ ...mockCourse, level: 'All levels', weeklyHours: Number.NaN, durationWeeks: null, difficulty: undefined }}
+        />,
+      );
+      expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/hrs?\/week/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: /difficulty/i })).not.toBeInTheDocument();
     });
   });
 
