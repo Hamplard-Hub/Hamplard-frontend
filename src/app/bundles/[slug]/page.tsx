@@ -52,15 +52,15 @@ export default function BundlePage() {
 
   /* ── derived values ──────────────────────────────────────────────────── */
   const totalHours = bundle.courses.reduce(
-    (acc, c) => acc + ((c as any).totalHours ?? 0),
+    (acc, c) => acc + (c.totalHours ?? 0),
     0,
   );
   const totalLectures = bundle.courses.reduce(
-    (acc, c) => acc + ((c as any).totalLectures ?? 0),
+    (acc, c) => acc + (c.totalLectures ?? 0),
     0,
   );
   const certificateCount = bundle.courses.filter(
-    (c) => (c as any).hasCertificate,
+    (c) => c.hasCertificate,
   ).length;
 
   const cartIds = new Set(cartItems.map((i) => i.courseId));

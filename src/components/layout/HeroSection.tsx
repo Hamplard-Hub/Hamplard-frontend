@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Users, BookOpen, Award } from "lucide-react";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 
@@ -14,12 +15,13 @@ const TRUST_STATS = [
 ];
 
 export function HeroSection() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const handleSearch = () => {
     if (query.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(query.trim())}`;
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
     }
   };
 

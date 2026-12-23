@@ -114,7 +114,12 @@ export interface User {
   role: UserRole;
   isVerified: boolean;
   createdAt: string;
+  /** Instructor payout method, when one has been saved. */
+  payoutMethod?: PayoutMethod | null;
 }
+
+/** How an instructor receives payouts. */
+export type PayoutMethod = 'stellar' | 'bank';
 
 /** Available quality levels for a lesson's video */
 export type VideoQualityLevel = "auto" | "1080p" | "720p" | "480p" | "360p";
@@ -250,6 +255,12 @@ export interface RevenuePoint {
   hoursPerWeek?: number | null;
   /** Expected course length in weeks. */
   durationWeeks?: number | null;
+  /** Total content length in hours (returned with bundle courses). */
+  totalHours?: number;
+  /** Total number of lectures (returned with bundle courses). */
+  totalLectures?: number;
+  /** Whether the course awards a certificate (returned with bundle courses). */
+  hasCertificate?: boolean;
 }
 
 export interface LessonProgress {
