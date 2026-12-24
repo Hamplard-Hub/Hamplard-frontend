@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { ZodError } from 'zod';
 import Link from 'next/link';
 import { Mail, Clock, CheckCircle2 } from 'lucide-react';
 import { TopBar } from '@/components/layout/TopBar';
 import { useToastContext } from '@/components/ui/ToastProvider';
 import { FormField, Input, Select, Textarea } from '@/components/ui/form';
 import { contactApi } from '@/lib/api/services';
+import { getApiErrorMessage } from '@/lib/api/errors';
 import { contactFormSchema, type ContactFormData } from '@/lib/validations/contact';
 
 type FormErrors = Partial<Record<keyof ContactFormData, string>>;
@@ -33,9 +35,10 @@ export default function ContactPage() {
       contactFormSchema.parse(data);
       setErrors({});
       return {};
-    } catch (err: any) {
+    } catch (err: unknown) {
+      if (!(err instanceof ZodError)) throw err;
       const nextErrors: FormErrors = {};
-      err.errors?.forEach((error: any) => {
+      err.issues.forEach((error) => {
         nextErrors[error.path[0] as keyof ContactFormData] = error.message;
       });
       setErrors(nextErrors);
@@ -89,8 +92,8 @@ export default function ContactPage() {
       setTimeout(() => {
         setSubmitted(false);
       }, 3000);
-    } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || 'Failed to send message. Please try again.';
+    } catch (error: unknown) {
+      const errorMessage = getApiErrorMessage(error, 'Failed to send message. Please try again.');
       toast.error({
         title: 'Error',
         description: errorMessage,
