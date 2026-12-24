@@ -15,6 +15,7 @@ unreleased work and then by approximate development phase.
 - `getErrorMessage(err: unknown)` helper in `src/lib/utils/error.ts` for consistent error extraction across catch blocks (handles Axios response payloads, `Error` instances, and plain strings).
 
 ### Fixed
+- Contact form validation narrows Zod errors and uses the supported Zod 4 schema options; submission errors use the shared API error helper (#602).
 - Removed all `catch (err: any)` and `let result: any` annotations in `certificates/[id]/page.tsx`, `dashboard/courses/[id]/page.tsx`, `dashboard/courses/create/page.tsx`, and `dashboard/profile/page.tsx`; replaced with `unknown` plus `getErrorMessage`.
 
 ### Security
