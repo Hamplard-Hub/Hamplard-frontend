@@ -82,24 +82,23 @@ export class CheckoutErrorBoundary extends React.Component<
 
     this._clearCountdown();
     this.countdownTimer = setInterval(() => {
-      this.setState((prev) => {
-        if (prev.waitSecondsLeft <= 1) {
-          this._clearCountdown();
-          // Actually perform the retry
-          this.props.onReset?.();
-          return {
-            ...prev,
-            hasError: false,
-            isWaiting: false,
-            waitSecondsLeft: 0,
-            isRetrying: false,
-            retryCountdown: 0,
-            retryCount: prev.retryCount + 1,
-            resetKey: prev.resetKey + 1,
-          };
-        }
-        return { ...prev, waitSecondsLeft: prev.waitSecondsLeft - 1 };
-      });
+      if (this.state.waitSecondsLeft <= 1) {
+        this._clearCountdown();
+        // Reset external checkout state before remounting the children. Keep
+        // callbacks outside state updaters, which React may replay.
+        this.props.onReset?.();
+        this.setState((prev) => ({
+          hasError: false,
+          isWaiting: false,
+          waitSecondsLeft: 0,
+          isRetrying: false,
+          retryCountdown: 0,
+          retryCount: prev.retryCount + 1,
+          resetKey: prev.resetKey + 1,
+        }));
+      } else {
+        this.setState((prev) => ({ waitSecondsLeft: prev.waitSecondsLeft - 1 }));
+      }
     }, 1000);
   };
 

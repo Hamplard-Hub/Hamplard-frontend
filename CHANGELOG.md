@@ -15,6 +15,7 @@ unreleased work and then by approximate development phase.
 - `getErrorMessage(err: unknown)` helper in `src/lib/utils/error.ts` for consistent error extraction across catch blocks (handles Axios response payloads, `Error` instances, and plain strings).
 
 ### Fixed
+- Checkout recovery resets external state outside React state updaters and remounts checkout after the retry countdown (#579).
 - Removed all `catch (err: any)` and `let result: any` annotations in `certificates/[id]/page.tsx`, `dashboard/courses/[id]/page.tsx`, `dashboard/courses/create/page.tsx`, and `dashboard/profile/page.tsx`; replaced with `unknown` plus `getErrorMessage`.
 
 ### Security
