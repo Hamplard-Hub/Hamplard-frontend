@@ -1,29 +1,43 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { ZodError } from 'zod';
-import Link from 'next/link';
-import { Mail, Clock, CheckCircle2 } from 'lucide-react';
-import { TopBar } from '@/components/layout/TopBar';
-import { useToastContext } from '@/components/ui/ToastProvider';
-import { FormField, Input, Select, Textarea } from '@/components/ui/form';
-import { contactApi } from '@/lib/api/services';
-import { getApiErrorMessage } from '@/lib/api/errors';
-import { contactFormSchema, type ContactFormData } from '@/lib/validations/contact';
+import { useState } from "react";
+import { ZodError } from "zod";
+import Link from "next/link";
+import { Mail, Clock, CheckCircle2, MessageCircle } from "lucide-react";
+import { TopBar } from "@/components/layout/TopBar";
+import { useToastContext } from "@/components/ui/ToastProvider";
+import { FormField, Input, Select, Textarea } from "@/components/ui/form";
+import { contactApi } from "@/lib/api/services";
+import { getApiErrorMessage } from "@/lib/api/errors";
+import {
+  contactFormSchema,
+  type ContactFormData,
+} from "@/lib/validations/contact";
 
 type FormErrors = Partial<Record<keyof ContactFormData, string>>;
 
-const subjects = ['General', 'Billing', 'Technical', 'Instructor', 'Report'] as const;
+const subjects = [
+  "General",
+  "Billing",
+  "Technical",
+  "Instructor",
+  "Report",
+] as const;
 
 // Field order used to focus the first invalid field on submit.
-const FIELD_ORDER: Array<keyof ContactFormData> = ['name', 'email', 'subject', 'message'];
+const FIELD_ORDER: Array<keyof ContactFormData> = [
+  "name",
+  "email",
+  "subject",
+  "message",
+];
 
 export default function ContactPage() {
   const [values, setValues] = useState<ContactFormData>({
-    name: '',
-    email: '',
-    subject: 'General',
-    message: '',
+    name: "",
+    email: "",
+    subject: "General",
+    message: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,10 +60,7 @@ export default function ContactPage() {
     }
   };
 
-  const handleChange = (
-    field: keyof ContactFormData,
-    value: string,
-  ) => {
+  const handleChange = (field: keyof ContactFormData, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     // Clear error when user starts typing
     if (errors[field]) {
@@ -81,10 +92,11 @@ export default function ContactPage() {
       });
 
       setSubmitted(true);
-      setValues({ name: '', email: '', subject: 'General', message: '' });
+      setValues({ name: "", email: "", subject: "General", message: "" });
       toast.success({
-        title: 'Message sent!',
-        description: 'We\'ve received your message and will get back to you soon.',
+        title: "Message sent!",
+        description:
+          "We've received your message and will get back to you soon.",
         duration: 5000,
       });
 
@@ -93,9 +105,12 @@ export default function ContactPage() {
         setSubmitted(false);
       }, 3000);
     } catch (error: unknown) {
-      const errorMessage = getApiErrorMessage(error, 'Failed to send message. Please try again.');
+      const errorMessage = getApiErrorMessage(
+        error,
+        "Failed to send message. Please try again.",
+      );
       toast.error({
-        title: 'Error',
+        title: "Error",
         description: errorMessage,
       });
       setErrors((prev) => ({
@@ -120,7 +135,8 @@ export default function ContactPage() {
             Contact our support team
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-[#5A5578]">
-            Have questions or need help? We&apos;re here to help. Send us a message and we&apos;ll respond as soon as possible.
+            Have questions or need help? We&apos;re here to help. Send us a
+            message and we&apos;ll respond as soon as possible.
           </p>
         </section>
 
@@ -132,50 +148,73 @@ export default function ContactPage() {
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
                   <CheckCircle2 className="h-8 w-8 text-emerald-600" />
                 </div>
-                <h2 className="text-xl font-semibold text-[#26215C]">Message sent successfully!</h2>
+                <h2 className="text-xl font-semibold text-[#26215C]">
+                  Message sent successfully!
+                </h2>
                 <p className="text-sm text-[#5A5578]">
-                  Thank you for contacting us. We&apos;ll get back to you as soon as possible.
+                  Thank you for contacting us. We&apos;ll get back to you as
+                  soon as possible.
                 </p>
               </div>
             ) : (
               <form className="space-y-6" onSubmit={onSubmit} noValidate>
                 {/* Name Field */}
-                <FormField id="name" label="Full Name" error={errors.name} showErrorIcon labelClassName="mb-0">
+                <FormField
+                  id="name"
+                  label="Full Name"
+                  error={errors.name}
+                  showErrorIcon
+                  labelClassName="mb-0"
+                >
                   <Input
                     type="text"
                     value={values.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
+                    onChange={(e) => handleChange("name", e.target.value)}
                     className="mt-2 py-3"
                     placeholder="John Doe"
                     disabled={isSubmitting}
                     aria-invalid={!!errors.name}
-                    aria-describedby={errors.name ? 'name-error' : undefined}
+                    aria-describedby={errors.name ? "name-error" : undefined}
                   />
                 </FormField>
 
                 {/* Email Field */}
-                <FormField id="email" label="Email Address" error={errors.email} showErrorIcon labelClassName="mb-0">
+                <FormField
+                  id="email"
+                  label="Email Address"
+                  error={errors.email}
+                  showErrorIcon
+                  labelClassName="mb-0"
+                >
                   <Input
                     type="email"
                     value={values.email}
-                    onChange={(e) => handleChange('email', e.target.value)}
+                    onChange={(e) => handleChange("email", e.target.value)}
                     className="mt-2 py-3"
                     placeholder="you@example.com"
                     disabled={isSubmitting}
                     aria-invalid={!!errors.email}
-                    aria-describedby={errors.email ? 'email-error' : undefined}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                   />
                 </FormField>
 
                 {/* Subject Field */}
-                <FormField id="subject" label="Subject" error={errors.subject} showErrorIcon labelClassName="mb-0">
+                <FormField
+                  id="subject"
+                  label="Subject"
+                  error={errors.subject}
+                  showErrorIcon
+                  labelClassName="mb-0"
+                >
                   <Select
                     value={values.subject}
-                    onChange={(e) => handleChange('subject', e.target.value)}
+                    onChange={(e) => handleChange("subject", e.target.value)}
                     className="mt-2 py-3"
                     disabled={isSubmitting}
                     aria-invalid={!!errors.subject}
-                    aria-describedby={errors.subject ? 'subject-error' : undefined}
+                    aria-describedby={
+                      errors.subject ? "subject-error" : undefined
+                    }
                   >
                     {subjects.map((subject) => (
                       <option key={subject} value={subject}>
@@ -186,15 +225,23 @@ export default function ContactPage() {
                 </FormField>
 
                 {/* Message Field */}
-                <FormField id="message" label="Message" error={errors.message} showErrorIcon labelClassName="mb-0">
+                <FormField
+                  id="message"
+                  label="Message"
+                  error={errors.message}
+                  showErrorIcon
+                  labelClassName="mb-0"
+                >
                   <Textarea
                     value={values.message}
-                    onChange={(e) => handleChange('message', e.target.value)}
+                    onChange={(e) => handleChange("message", e.target.value)}
                     className="mt-2 min-h-32 resize-none py-3"
                     placeholder="Tell us how we can help you..."
                     disabled={isSubmitting}
                     aria-invalid={!!errors.message}
-                    aria-describedby={errors.message ? 'message-error' : undefined}
+                    aria-describedby={
+                      errors.message ? "message-error" : undefined
+                    }
                   />
                 </FormField>
 
@@ -204,7 +251,7 @@ export default function ContactPage() {
                   className="w-full rounded-xl bg-[#7F77DD] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#3C3489] disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Sending...' : 'Send Message'}
+                  {isSubmitting ? "Sending..." : "Send Message"}
                 </button>
               </form>
             )}
@@ -217,7 +264,9 @@ export default function ContactPage() {
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEEDFE]">
                 <Mail className="h-6 w-6 text-[#7F77DD]" />
               </div>
-              <h3 className="mt-4 text-lg font-semibold text-[#26215C]">Email us</h3>
+              <h3 className="mt-4 text-lg font-semibold text-[#26215C]">
+                Email us
+              </h3>
               <p className="mt-2 text-sm text-[#5A5578]">
                 Send us an email directly or use the form above.
               </p>
@@ -229,20 +278,46 @@ export default function ContactPage() {
               </Link>
             </div>
 
+            {/* WhatsApp Support Card */}
+            <div className="rounded-[32px] border border-[#D5D2F6] bg-white p-6 shadow-sm">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E9F9EF]">
+                <MessageCircle className="h-6 w-6 text-[#25D366]" />
+              </div>
+              <h3 className="mt-4 text-lg font-semibold text-[#26215C]">
+                Chat with support
+              </h3>
+              <p className="mt-2 text-sm text-[#5A5578]">
+                Need a quick answer? Message our support team on WhatsApp.
+              </p>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent("Hi Hamplard support, I need help with the platform.")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-block text-sm font-semibold text-[#25A957] hover:underline"
+              >
+                Chat on WhatsApp →
+              </a>
+            </div>
+
             {/* Response Time Card */}
             <div className="rounded-[32px] border border-[#D5D2F6] bg-white p-6 shadow-sm">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEEDFE]">
                 <Clock className="h-6 w-6 text-[#7F77DD]" />
               </div>
-              <h3 className="mt-4 text-lg font-semibold text-[#26215C]">Response time</h3>
+              <h3 className="mt-4 text-lg font-semibold text-[#26215C]">
+                Response time
+              </h3>
               <p className="mt-2 text-sm text-[#5A5578]">
-                We typically respond to messages within 24-48 hours during business days.
+                We typically respond to messages within 24-48 hours during
+                business days.
               </p>
             </div>
 
             {/* Help Center Link */}
             <div className="rounded-[32px] border border-[#D5D2F6] bg-gradient-to-br from-[#7F77DD]/10 to-[#EEEDFE]/50 p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-[#26215C]">Need quick help?</h3>
+              <h3 className="text-lg font-semibold text-[#26215C]">
+                Need quick help?
+              </h3>
               <p className="mt-2 text-sm text-[#5A5578]">
                 Check our help center for common questions and answers.
               </p>

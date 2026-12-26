@@ -1,9 +1,16 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Image from 'next/image';
-import { Facebook, Linkedin, Twitter, Link as LinkIcon, CheckCircle2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import React, { useState } from "react";
+import Image from "next/image";
+import {
+  Facebook,
+  Linkedin,
+  Twitter,
+  MessageCircle,
+  Link as LinkIcon,
+  CheckCircle2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export interface SocialShareProps {
   /** Page URL to share (defaults to current page URL) */
@@ -15,9 +22,9 @@ export interface SocialShareProps {
   /** Thumbnail image URL shown in the preview card */
   thumbnailUrl?: string;
   /** Size of buttons */
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   /** Show as icon-only or with text */
-  variant?: 'icon' | 'label';
+  variant?: "icon" | "label";
   /** Custom CSS class */
   className?: string;
 }
@@ -31,9 +38,9 @@ interface LinkPreviewProps {
 }
 
 function LinkPreview({ url, title, thumbnailUrl }: LinkPreviewProps) {
-  let domain = '';
+  let domain = "";
   try {
-    domain = new URL(url).hostname.replace(/^www\./, '');
+    domain = new URL(url).hostname.replace(/^www\./, "");
   } catch {
     domain = url;
   }
@@ -65,7 +72,9 @@ function LinkPreview({ url, title, thumbnailUrl }: LinkPreviewProps) {
         </div>
       )}
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium leading-snug text-ink-900">{truncatedTitle}</p>
+        <p className="truncate text-sm font-medium leading-snug text-ink-900">
+          {truncatedTitle}
+        </p>
         <p className="mt-0.5 truncate text-xs text-ink-400">{domain}</p>
       </div>
     </div>
@@ -76,20 +85,23 @@ function LinkPreview({ url, title, thumbnailUrl }: LinkPreviewProps) {
 
 export function SocialShare({
   url,
-  courseTitle = 'a course',
+  courseTitle = "a course",
   shareText,
   thumbnailUrl,
-  size = 'md',
-  variant = 'label',
+  size = "md",
+  variant = "label",
   className,
 }: SocialShareProps) {
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = url || (typeof window !== 'undefined' ? window.location.href : '');
+  const shareUrl =
+    url || (typeof window !== "undefined" ? window.location.href : "");
   const encodedUrl = encodeURIComponent(shareUrl);
 
-  const achievementText = shareText ?? `I just completed ${courseTitle} on Hamplard! #Hamplard`;
+  const achievementText =
+    shareText ?? `I just completed ${courseTitle} on Hamplard! #Hamplard`;
   const encodedAchievementText = encodeURIComponent(achievementText);
+  const whatsappText = encodeURIComponent(`${achievementText}\n${shareUrl}`);
 
   const handleCopyLink = async () => {
     if (!shareUrl) return;
@@ -98,7 +110,7 @@ export function SocialShare({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy link:', err);
+      console.error("Failed to copy link:", err);
     }
   };
 
@@ -106,8 +118,8 @@ export function SocialShare({
     if (!shareUrl) return;
     window.open(
       `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-      '_blank',
-      'noopener,noreferrer,width=600,height=400',
+      "_blank",
+      "noopener,noreferrer,width=600,height=400",
     );
   };
 
@@ -115,8 +127,8 @@ export function SocialShare({
     if (!shareUrl) return;
     window.open(
       `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedAchievementText}`,
-      '_blank',
-      'noopener,noreferrer,width=550,height=420',
+      "_blank",
+      "noopener,noreferrer,width=550,height=420",
     );
   };
 
@@ -124,35 +136,48 @@ export function SocialShare({
     if (!shareUrl) return;
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedAchievementText}`,
-      '_blank',
-      'noopener,noreferrer,width=600,height=400',
+      "_blank",
+      "noopener,noreferrer,width=600,height=400",
+    );
+  };
+
+  const handleWhatsAppShare = () => {
+    if (!shareUrl) return;
+    window.open(
+      `https://wa.me/?text=${whatsappText}`,
+      "_blank",
+      "noopener,noreferrer",
     );
   };
 
   const sizeClasses = {
-    sm: 'px-3 py-1.5 text-xs gap-1.5',
-    md: 'px-4 py-2 text-sm gap-2',
-    lg: 'px-6 py-3 text-base gap-2.5',
+    sm: "px-3 py-1.5 text-xs gap-1.5",
+    md: "px-4 py-2 text-sm gap-2",
+    lg: "px-6 py-3 text-base gap-2.5",
   };
 
   const iconSizes = {
-    sm: 'w-3.5 h-3.5',
-    md: 'w-4 h-4',
-    lg: 'w-5 h-5',
+    sm: "w-3.5 h-3.5",
+    md: "w-4 h-4",
+    lg: "w-5 h-5",
   };
 
   const buttonClass = cn(
-    'inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200',
-    'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-hamplard-primary',
-    'hover:scale-105 active:scale-95',
+    "inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200",
+    "focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-hamplard-primary",
+    "hover:scale-105 active:scale-95",
     sizeClasses[size],
   );
 
   return (
-    <div className={cn('flex flex-col', className)}>
+    <div className={cn("flex flex-col", className)}>
       {/* Link preview card — updates whenever url/courseTitle/thumbnailUrl props change */}
       {shareUrl && (
-        <LinkPreview url={shareUrl} title={courseTitle} thumbnailUrl={thumbnailUrl} />
+        <LinkPreview
+          url={shareUrl}
+          title={courseTitle}
+          thumbnailUrl={thumbnailUrl}
+        />
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -161,10 +186,13 @@ export function SocialShare({
           type="button"
           onClick={handleLinkedInShare}
           aria-label="Share on LinkedIn"
-          className={cn(buttonClass, 'bg-[#0A66C2] text-white hover:bg-[#084399]')}
+          className={cn(
+            buttonClass,
+            "bg-[#0A66C2] text-white hover:bg-[#084399]",
+          )}
         >
           <Linkedin className={iconSizes[size]} aria-hidden="true" />
-          {variant === 'label' && <span>LinkedIn</span>}
+          {variant === "label" && <span>LinkedIn</span>}
         </button>
 
         {/* Twitter/X */}
@@ -172,10 +200,10 @@ export function SocialShare({
           type="button"
           onClick={handleTwitterShare}
           aria-label="Share on Twitter"
-          className={cn(buttonClass, 'bg-black text-white hover:bg-ink-900')}
+          className={cn(buttonClass, "bg-black text-white hover:bg-ink-900")}
         >
           <Twitter className={iconSizes[size]} aria-hidden="true" />
-          {variant === 'label' && <span>X</span>}
+          {variant === "label" && <span>X</span>}
         </button>
 
         {/* Facebook */}
@@ -183,31 +211,50 @@ export function SocialShare({
           type="button"
           onClick={handleFacebookShare}
           aria-label="Share on Facebook"
-          className={cn(buttonClass, 'bg-[#1877F2] text-white hover:bg-[#0c63d4]')}
+          className={cn(
+            buttonClass,
+            "bg-[#1877F2] text-white hover:bg-[#0c63d4]",
+          )}
         >
           <Facebook className={iconSizes[size]} aria-hidden="true" />
-          {variant === 'label' && <span>Facebook</span>}
+          {variant === "label" && <span>Facebook</span>}
+        </button>
+
+        {/* WhatsApp */}
+        <button
+          type="button"
+          onClick={handleWhatsAppShare}
+          aria-label="Share on WhatsApp"
+          className={cn(
+            buttonClass,
+            "bg-[#25D366] text-white hover:bg-[#1da851]",
+          )}
+        >
+          <MessageCircle className={iconSizes[size]} aria-hidden="true" />
+          {variant === "label" && <span>WhatsApp</span>}
         </button>
 
         {/* Copy link */}
         <button
           type="button"
           onClick={handleCopyLink}
-          aria-label={copied ? 'Link copied' : 'Copy share link'}
+          aria-label={copied ? "Link copied" : "Copy share link"}
           className={cn(
             buttonClass,
-            copied ? 'bg-leaf-100 text-leaf-700' : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+            copied
+              ? "bg-leaf-100 text-leaf-700"
+              : "bg-ink-100 text-ink-700 hover:bg-ink-200",
           )}
         >
           {copied ? (
             <>
               <CheckCircle2 className={iconSizes[size]} aria-hidden="true" />
-              {variant === 'label' && <span>Copied!</span>}
+              {variant === "label" && <span>Copied!</span>}
             </>
           ) : (
             <>
               <LinkIcon className={iconSizes[size]} aria-hidden="true" />
-              {variant === 'label' && <span>Copy link</span>}
+              {variant === "label" && <span>Copy link</span>}
             </>
           )}
         </button>
