@@ -142,6 +142,15 @@ export function NotificationDropdown() {
   const { notifications, loading, fetched, fetchNotifications, markRead, markAllRead } =
     useNotificationStore();
 
+  const handleMarkRead = (id: string) => {
+    markRead(id).catch(() => {
+      toastError({
+        title: 'Could not update notification',
+        description: 'Failed to mark notification as read. Please try again.',
+      });
+    });
+  };
+
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -306,7 +315,7 @@ export function NotificationDropdown() {
                     {group.label}
                   </p>
                   {group.items.map((n) => (
-                    <NotificationRow key={n.id} notification={n} onRead={markRead} />
+                    <NotificationRow key={n.id} notification={n} onRead={handleMarkRead} />
                   ))}
                 </section>
               ))

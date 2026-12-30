@@ -61,8 +61,8 @@ interface NotificationState {
   /** Load from API; fall back to mock data when the API fails. */
   fetchNotifications: () => Promise<void>;
 
-  /** Optimistically mark a single notification as read. */
-  markRead: (id: string) => void;
+  /** Optimistically mark a single notification as read; rolls back and rejects on API failure. */
+  markRead: (id: string) => Promise<void>;
 
   /** Optimistically mark all notifications as read, then persist via the API. */
   markAllRead: () => Promise<void>;
@@ -91,13 +91,25 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     }
   },
 
-  markRead: (id) => {
-    notificationsApi.markRead(id).catch(() => null);
+  markRead: async (id) => {
+    const previousRead = get().notifications.find((n) => n.id === id)?.read;
     set((s) => ({
       notifications: s.notifications.map((n) =>
         n.id === id ? { ...n, read: true } : n,
       ),
     }));
+    try {
+      await notificationsApi.markRead(id);
+    } catch (error) {
+      if (previousRead !== undefined) {
+        set((s) => ({
+          notifications: s.notifications.map((n) =>
+            n.id === id ? { ...n, read: previousRead } : n,
+          ),
+        }));
+      }
+      throw error;
+    }
   },
 
   markAllRead: async () => {

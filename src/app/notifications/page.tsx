@@ -7,6 +7,7 @@ import { timeAgo } from '@/lib/utils';
 import { notificationHref } from '@/components/notifications/NotificationDropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useNotificationStore } from '@/lib/hooks/use-notification-store';
+import { useToast } from '@/lib/hooks/use-toast';
 import { groupNotificationsByDay, notificationTypeLabel } from '@/lib/notifications/grouping';
 
 const TYPE_COLORS: Record<string, string> = {
@@ -35,6 +36,7 @@ export default function NotificationsPage() {
   const fetchNotifications = useNotificationStore((state) => state.fetchNotifications);
   const markRead           = useNotificationStore((state) => state.markRead);
   const markAllRead        = useNotificationStore((state) => state.markAllRead);
+  const { error: toastError } = useToast();
 
   const [typeFilter, setTypeFilter] = useState<string>(ALL_TYPES);
 
@@ -150,7 +152,14 @@ export default function NotificationsPage() {
                     n.read ? 'opacity-60' : ''
                   } ${hasTarget || !n.read ? 'hover:bg-ink-50' : 'cursor-default'}`;
                   const onActivate = () => {
-                    if (!n.read) void markRead(n.id);
+                    if (!n.read) {
+                      markRead(n.id).catch(() => {
+                        toastError({
+                          title: 'Could not update notification',
+                          description: 'Failed to mark notification as read. Please try again.',
+                        });
+                      });
+                    }
                   };
 
                   // Spans only: block elements are not valid inside a <button>.
