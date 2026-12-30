@@ -27,6 +27,8 @@ vi.mock('@/lib/api/services', () => ({
 
 import SettingsPage from '../page';
 import { ToastProvider } from '@/components/ui/ToastProvider';
+import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { getSettingStorageKey } from '@/lib/utils/settings-storage';
 
 const renderPage = async () => {
   const result = render(
@@ -45,6 +47,15 @@ const exportSection = () => screen.getByRole('heading', { name: /your data/i }).
 describe('SettingsPage', () => {
   beforeEach(() => {
     localStorage.clear();
+    useAuthStore.setState({
+      address: 'GUSER1',
+      token: 'token-1',
+      tokenExpiresAt: null,
+      rememberMe: false,
+      user: { id: 'user-1', name: 'Alice', email: 'alice@example.com' } as never,
+      isConnected: true,
+      isHydrating: false,
+    });
     document.documentElement.classList.remove('reduce-motion');
     document.documentElement.removeAttribute('data-reduce-motion');
     getTwoFactorStatus.mockReset().mockResolvedValue({ enabled: false });
@@ -63,16 +74,39 @@ describe('SettingsPage', () => {
       expect(switchFor(/security alerts/i)).toHaveAttribute('aria-checked', 'true');
     });
 
-    it('restores saved notification preferences from localStorage', async () => {
-      localStorage.setItem('settings_emailUpdates', 'false');
-      localStorage.setItem('settings_courseUpdates', 'true');
-      localStorage.setItem('settings_securityAlerts', 'false');
+    it('restores saved notification preferences scoped to the signed-in user', async () => {
+      localStorage.setItem(getSettingStorageKey('user-1', 'emailUpdates'), 'false');
+      localStorage.setItem(getSettingStorageKey('user-1', 'courseUpdates'), 'true');
+      localStorage.setItem(getSettingStorageKey('user-1', 'securityAlerts'), 'false');
 
       await renderPage();
 
       expect(switchFor(/email updates/i)).toHaveAttribute('aria-checked', 'false');
       expect(switchFor(/course updates/i)).toHaveAttribute('aria-checked', 'true');
       expect(switchFor(/security alerts/i)).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('does not leak another account’s cached preferences and clears cached settings on logout', async () => {
+      localStorage.setItem(getSettingStorageKey('user-1', 'emailUpdates'), 'false');
+      localStorage.setItem(getSettingStorageKey('user-1', 'securityAlerts'), 'false');
+      localStorage.setItem('settings_emailUpdates', 'false');
+
+      useAuthStore.setState({
+        address: 'GUSER2',
+        user: { id: 'user-2', name: 'Bob', email: 'bob@example.com' } as never,
+      });
+
+      await renderPage();
+
+      expect(switchFor(/email updates/i)).toHaveAttribute('aria-checked', 'true');
+      expect(switchFor(/course updates/i)).toHaveAttribute('aria-checked', 'true');
+      expect(switchFor(/security alerts/i)).toHaveAttribute('aria-checked', 'true');
+
+      useAuthStore.getState().logout();
+
+      expect(localStorage.getItem(getSettingStorageKey('user-1', 'emailUpdates'))).toBeNull();
+      expect(localStorage.getItem(getSettingStorageKey('user-1', 'securityAlerts'))).toBeNull();
+      expect(localStorage.getItem('settings_emailUpdates')).toBeNull();
     });
 
     it('persists toggled preferences on save and restores them after remounting', async () => {
@@ -92,11 +126,11 @@ describe('SettingsPage', () => {
       expect(saveButton).toHaveTextContent(/saving/i);
 
       await waitFor(
-        () => expect(localStorage.getItem('settings_emailUpdates')).toBe('false'),
+        () => expect(localStorage.getItem(getSettingStorageKey('user-1', 'emailUpdates'))).toBe('false'),
         { timeout: 3000 },
       );
-      expect(localStorage.getItem('settings_courseUpdates')).toBe('true');
-      expect(localStorage.getItem('settings_securityAlerts')).toBe('false');
+      expect(localStorage.getItem(getSettingStorageKey('user-1', 'courseUpdates'))).toBe('true');
+      expect(localStorage.getItem(getSettingStorageKey('user-1', 'securityAlerts'))).toBe('false');
       expect(await screen.findByText('Settings saved')).toBeInTheDocument();
 
       await waitFor(() => expect(screen.getByRole('button', { name: /save settings/i })).toBeEnabled());

@@ -21,12 +21,17 @@ import DeleteAccountModal from '@/components/auth/DeleteAccountModal';
 import { TwoFactorSetup } from '@/components/auth/TwoFactorSetup';
 import { twoFactorApi, usersApi } from '@/lib/api/services';
 import { useToast } from '@/lib/hooks/use-toast';
+import { useAuthStore } from '@/lib/hooks/use-auth-store';
+import { readUserSetting, writeUserSetting } from '@/lib/utils/settings-storage';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { useLowBandwidth } from '@/lib/hooks/use-low-bandwidth';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 
 export default function SettingsPage() {
   const toast = useToast();
+  const user = useAuthStore((state) => state.user);
+  const address = useAuthStore((state) => state.address);
+  const userScope = user?.id ?? address ?? null;
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,17 +63,17 @@ export default function SettingsPage() {
       }
     };
 
-    // Restore notification preferences from localStorage
-    const savedEmailUpdates = localStorage.getItem('settings_emailUpdates');
-    const savedCourseUpdates = localStorage.getItem('settings_courseUpdates');
-    const savedSecurityAlerts = localStorage.getItem('settings_securityAlerts');
-    if (savedEmailUpdates !== null) setEmailUpdates(savedEmailUpdates === 'true');
-    if (savedCourseUpdates !== null) setCourseUpdates(savedCourseUpdates === 'true');
-    if (savedSecurityAlerts !== null) setSecurityAlerts(savedSecurityAlerts === 'true');
+    // Restore notification preferences scoped to the signed-in user
+    const savedEmailUpdates = readUserSetting(userScope, 'emailUpdates');
+    const savedCourseUpdates = readUserSetting(userScope, 'courseUpdates');
+    const savedSecurityAlerts = readUserSetting(userScope, 'securityAlerts');
+    setEmailUpdates(savedEmailUpdates ?? true);
+    setCourseUpdates(savedCourseUpdates ?? true);
+    setSecurityAlerts(savedSecurityAlerts ?? true);
 
     loadTwoFactorStatus().catch((error) => { console.error("Failed to load two-factor status", error); setTwoFactorEnabled(false); setLoadingTwoFactor(false); });
     setLoaded(true);
-  }, []);
+  }, [userScope]);
 
   useEffect(() => {
     if (mounted) {
@@ -95,10 +100,10 @@ export default function SettingsPage() {
 
     try {
       await new Promise((r) => setTimeout(r, 600));
-      // Persist notification preferences
-      localStorage.setItem('settings_emailUpdates', String(emailUpdates));
-      localStorage.setItem('settings_courseUpdates', String(courseUpdates));
-      localStorage.setItem('settings_securityAlerts', String(securityAlerts));
+      // Persist notification preferences scoped to the signed-in user
+      writeUserSetting(userScope, 'emailUpdates', emailUpdates);
+      writeUserSetting(userScope, 'courseUpdates', courseUpdates);
+      writeUserSetting(userScope, 'securityAlerts', securityAlerts);
       toast.success({ title: 'Settings saved', description: 'Your preferences have been updated.' });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to save settings';
