@@ -1,7 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Star, Clock, BookOpen, Award, User } from 'lucide-react';
@@ -12,19 +10,35 @@ const BLUR_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAAHklEQVQI12NgYGD4z8BQDwAEgAF/QualIQAAAABJRU5ErkJggg==';
 
 export default function ComparePage() {
-  const router = useRouter();
   const courses = useCompareStore((state) => state.courses);
   const remove = useCompareStore((state) => state.remove);
   const clear = useCompareStore((state) => state.clear);
 
-  useEffect(() => {
-    if (courses.length === 0) {
-      router.push('/courses');
-    }
-  }, [courses.length, router]);
-
   if (courses.length === 0) {
-    return null;
+    return (
+      <main className="min-h-screen bg-ink-50 flex items-center justify-center px-4 py-16">
+        <section
+          aria-labelledby="compare-empty-heading"
+          className="card max-w-md w-full p-8 text-center space-y-4"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-saffron-50 text-saffron-600">
+            <BookOpen className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 id="compare-empty-heading" className="section-heading">
+            No courses to compare yet
+          </h1>
+          <p className="text-sm text-ink-500">
+            Select up to 3 courses from the catalog to compare their price, rating, and curriculum
+            side by side.
+          </p>
+          <div className="pt-2">
+            <Link href="/courses" className="btn-primary inline-flex px-5 py-2.5 text-sm">
+              Browse Courses
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   return (
