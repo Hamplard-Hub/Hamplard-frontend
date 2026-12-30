@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Facebook, Mail } from 'lucide-react';
 import { FieldError, FormField, Input } from '@/components/ui/form';
+import { mapSignupError } from '@/lib/utils/signup-error';
 
 type SignupValues = {
   name: string;
@@ -35,6 +36,7 @@ export default function SignupPage() {
     acceptTerms: false,
   });
   const [errors, setErrors] = useState<SignupErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
@@ -75,6 +77,7 @@ export default function SignupPage() {
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitAttempted(true);
+    setFormError(null);
     const nextErrors = validate(values);
     const firstInvalid = FIELD_ORDER.find(({ name }) => nextErrors[name]);
     if (firstInvalid) {
@@ -82,16 +85,20 @@ export default function SignupPage() {
       return;
     }
     setIsSubmitting(true);
-    
+
     try {
       // Simulate API call - replace with actual API call
       await new Promise((resolve) => setTimeout(resolve, 700));
       router.push('/dashboard');
     } catch (error) {
-      setErrors((prev) => ({
-        ...prev,
-        email: 'Email already registered.',
-      }));
+      const mapped = mapSignupError(error);
+      if (Object.keys(mapped.fieldErrors).length > 0) {
+        setErrors((prev) => ({
+          ...prev,
+          ...mapped.fieldErrors,
+        }));
+      }
+      setFormError(mapped.formError);
     } finally {
       setIsSubmitting(false);
     }
@@ -111,6 +118,14 @@ export default function SignupPage() {
             </p>
 
             <form className="space-y-4" onSubmit={onSubmit} noValidate>
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                >
+                  {formError}
+                </div>
+              )}
               {submitAttempted && hasErrors && (
                 <div
                   role="alert"
