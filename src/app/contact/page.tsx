@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ZodError } from "zod";
 import Link from "next/link";
 import { Mail, Clock, CheckCircle2, MessageCircle } from "lucide-react";
@@ -42,7 +42,17 @@ export default function ContactPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toast = useToastContext();
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const validate = (data: ContactFormData): FormErrors => {
     try {
@@ -101,7 +111,11 @@ export default function ContactPage() {
       });
 
       // Reset form after 3 seconds
-      setTimeout(() => {
+      if (resetTimerRef.current !== null) {
+        clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = setTimeout(() => {
+        resetTimerRef.current = null;
         setSubmitted(false);
       }, 3000);
     } catch (error: unknown) {
