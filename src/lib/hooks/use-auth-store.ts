@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { User } from '@/types';
 import { authApi, usersApi } from '@/lib/api/services';
 import { getStorageItem, removeStorageItem, setStorageItem } from '@/lib/utils/storage';
+import { clearUserSettings } from '@/lib/utils/settings-storage';
 
 const TOKEN_KEY = 'hamplard_token';
 const ADDRESS_KEY = 'hamplard_address';
@@ -45,6 +46,7 @@ function clearSession() {
   removeStorageItem(TOKEN_KEY);
   removeStorageItem(ADDRESS_KEY);
   removeStorageItem(REMEMBER_KEY);
+  clearUserSettings();
   document.cookie = 'hamplard_token=; path=/; max-age=0';
 }
 
